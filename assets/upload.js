@@ -20,12 +20,11 @@ window.BBUpload = (() => {
       return im;
     } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
   }
-  // Every photo leaves the phone as a JPEG of at most 2000px: quick on mobile data,
+  // Every photo is redrawn and leaves the phone as a fresh JPEG of at most 2000px: quick on mobile data,
   // and it shows in every browser (iPhone HEIC photos don't show on Android or Windows).
   async function shrink(file, type) {
     if (!/^image\//.test(type)) return file;
     const heic = /hei[cf]/.test(type);
-    if (!heic && /^image\/(jpeg|webp)$/.test(type) && file.size < 1.2e6) return file;
     let src;
     try { src = await decode(file); } catch (e) { if (heic) throw new Error("heic"); return file; }
     const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
@@ -34,7 +33,8 @@ window.BBUpload = (() => {
     const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(src, 0, 0, c.width, c.height);
     const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.86));
     if (!blob) { if (heic) throw new Error("heic"); return file; }
-    return heic || blob.size < file.size ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
+    // Always the fresh copy: it has no hidden details (like the GPS location phones save in photos).
+    return new File([blob], "photo.jpg", { type: "image/jpeg" });
   }
   async function send(file, onProgress) {
     if (!ok) throw new Error("not_set_up");
@@ -65,5 +65,8 @@ window.BBUpload = (() => {
     not_media: "That file isn't a photo or video we can use. Try a JPG photo or an MP4 or MOV video.",
     heic: "This browser can't open that iPhone photo. Send it from your iPhone, or choose a JPG instead.",
     network: "The upload didn't finish. Check your connection and try again.", not_set_up: "Uploads aren't switched on yet." }[e && e.message] || "We couldn't upload it just now. Please try again.");
-  return { send, ok, message };
+  // Only show photos and videos that live in Birdboost's own community storage.
+  const BASE = (CFG.SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/community/";
+  const isOurs = (u) => !!CFG.SUPABASE_URL && typeof u === "string" && u.startsWith(BASE) && /^[A-Za-z0-9._\/-]+$/.test(u.slice(BASE.length));
+  return { send, ok, message, isOurs };
 })();

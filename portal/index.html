@@ -367,7 +367,7 @@ function flockCard() {
 // ---------- Home: where you are on your Birdboost journey ----------
 const W = () => data.world || { profile: {}, campaigns: [], submissions: [], received: [], facts: {} };
 const initials = (n) => esc((n || "?").trim().charAt(0).toUpperCase());
-const avatar = (p, big) => `<div class="avatar${big ? " big" : ""}"${safeUrl(p.photo) ? ` style="background-image:url('${esc(p.photo)}')" role="img" aria-label="Your photo"` : ""}>${safeUrl(p.photo) ? "" : initials(data.me.name)}</div>`;
+const avatar = (p, big) => `<div class="avatar${big ? " big" : ""}"${BBUpload.isOurs(p.photo) ? ` style="background-image:url('${esc(p.photo)}')" role="img" aria-label="Your photo"` : ""}>${BBUpload.isOurs(p.photo) ? "" : initials(data.me.name)}</div>`;
 function journeySteps() {
   const w = W(), f = w.facts || {}, p = w.profile || {};
   const profileDone = !!(p.photo && p.bio);
@@ -431,7 +431,7 @@ const STATUSWORD = { pending: "Waiting for review", approved: "On the website", 
 function fitsGrid(list, withDelete, limit) {
   if (!list.length) return `<div class="emptybox"><b>Nothing here yet</b>Photos and videos you post show up here. The ones Birdboost picks go on the website, on the pieces you're wearing.</div>`;
   return `<div class="fits">${list.slice(0, limit || 999).map((s) => `<figure>
-    ${safeUrl(s.media_url) ? (s.kind === "video" ? `<video src="${esc(s.media_url)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(s.media_url)}" alt="${esc(s.caption || "Your post")}" loading="lazy">`)
+    ${BBUpload.isOurs(s.media_url) ? (s.kind === "video" ? `<video src="${esc(s.media_url)}" muted playsinline preload="metadata"></video>` : `<img src="${esc(s.media_url)}" alt="${esc(s.caption || "Your post")}" loading="lazy">`)
       : `<a class="lnk" href="${esc(safeUrl(s.link))}" target="_blank" rel="noopener">Link post<br>${esc((s.link || "").replace(/^https?:\/\/(www\.)?/, "").slice(0, 40))}</a>`}
     <span class="st${s.status === "approved" || s.status === "featured" ? " live" : ""}">${esc(STATUSWORD[s.status] || s.status)}</span>
     ${withDelete && s.status === "pending" ? `<button class="btn sm del" data-sdel="${esc(s.id)}">Remove</button>` : ""}</figure>`).join("")}</div>`;

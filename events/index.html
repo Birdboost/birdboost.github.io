@@ -101,7 +101,7 @@ C.events().then((list) => {
     S.rpc("community_feed", { p_limit: 120, p_product: null, p_event: e.id }).then((posts) => {
       posts = Array.isArray(posts) ? posts : [];
       if (!posts.length) { $("phnone").hidden = false; return; }
-      $("ph").innerHTML = posts.map((p, i) => `<button type="button" data-i="${i}">${p.kind === "video" ? `<video src="${esc(C.safe(p.media_url))}" muted playsinline preload="metadata"></video>` : `<img src="${esc(C.safe(p.media_url))}" alt="" loading="lazy">`}</button>`).join("");
+      $("ph").innerHTML = posts.map((p, i) => `<button type="button" data-i="${i}">${p.kind === "video" ? `<video src="${esc(C.media(p.media_url))}" muted playsinline preload="metadata"></video>` : `<img src="${esc(C.media(p.media_url))}" alt="" loading="lazy">`}</button>`).join("");
       $("ph").onclick = (ev) => { const b = ev.target.closest("[data-i]"); if (b) C.open(posts[+b.dataset.i]); };
     }).catch(() => { $("phnone").hidden = false; });
     return;

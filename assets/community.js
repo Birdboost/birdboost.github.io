@@ -9,6 +9,9 @@
   const tag = "#SeenInTheFlock";
   const date = (d, o) => d ? new Date(d).toLocaleDateString("en-GB", o || { day: "numeric", month: "short", year: "numeric" }) : "";
   const safe = (u) => /^https:\/\/[^\s"'<>]+$/.test(u || "") ? u : "";
+  // Photos and videos must come from Birdboost's own storage (links can go anywhere https).
+  const CFGC = window.BB_CONFIG || {}, MBASE = (CFGC.SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/community/";
+  const media = (u) => CFGC.SUPABASE_URL && typeof u === "string" && u.startsWith(MBASE) && /^[A-Za-z0-9._\/-]+$/.test(u.slice(MBASE.length)) ? u : "";
   const cache = {};
   const get = (fn, body) => {
     const k = fn + JSON.stringify(body || {});
@@ -28,7 +31,7 @@
       lb.addEventListener("click", (e) => { if (e.target === lb || e.target.closest("[data-close]")) lb.close(); });
     }
     const piece = pieceOf(post.product_ref);
-    const media = post.kind === "video" ? `<video src="${esc(safe(post.media_url))}" controls playsinline autoplay muted loop></video>` : `<img src="${esc(safe(post.media_url))}" alt="${esc(post.caption || "A photo from the Birdboost community")}">`;
+    const media = post.kind === "video" ? `<video src="${esc(media(post.media_url))}" controls playsinline autoplay muted loop></video>` : `<img src="${esc(media(post.media_url))}" alt="${esc(post.caption || "A photo from the Birdboost community")}">`;
     lb.innerHTML = `<div class="lb-in"><div class="lb-media">${media}</div><div class="lb-info">
       <button class="x" type="button" data-close aria-label="Close">×</button>
       <span class="eyebrow-s">${post.ambassador ? "Ambassador" : "Seen in the Flock"}</span>
@@ -45,7 +48,7 @@
 
   /* ---------- Seen in the Flock: a strip that travels as you scroll ---------- */
   function tile(p, i) {
-    const src = safe(p.media_url);
+    const src = media(p.media_url);
     const media = p.kind === "video" ? `<video src="${esc(src)}" muted playsinline loop preload="metadata"></video>` : `<img src="${esc(src)}" alt="" loading="lazy">`;
     return `<button class="sf-tile${i % 5 === 1 ? " tall" : i % 5 === 3 ? " wide" : ""}" type="button" data-post="${i}">${media}
       <span class="sf-cap"><b>${esc(p.by || "In the Flock")}</b>${p.place || p.event ? `<span>${esc(p.event || p.place)}</span>` : ""}</span></button>`;
@@ -94,7 +97,7 @@
     const list = await get("public_ambassadors");
     if (!list.length) { el.classList.add("is-empty"); if (opts.onEmpty) opts.onEmpty(); return list; }
     el.innerHTML = list.map((a, i) => `<button class="person" type="button" data-person="${i}">
-      <span class="pp">${safe(a.photo) ? `<img src="${esc(safe(a.photo))}" alt="" loading="lazy">` : `<i>${monogram(a.name)}</i>`}</span>
+      <span class="pp">${media(a.photo) ? `<img src="${esc(media(a.photo))}" alt="" loading="lazy">` : `<i>${monogram(a.name)}</i>`}</span>
       <span class="pn">${esc(a.name)}</span><span class="pc">${esc([a.city, a.style].filter(Boolean).join(" · "))}</span></button>`).join("");
     el.addEventListener("click", (e) => { const b = e.target.closest("[data-person]"); if (b) profile(list[+b.dataset.person]); });
     return list;
@@ -103,14 +106,14 @@
     if (!lb) open({ media_url: "" }), lb.close();
     const fits = (a.fits || []).map(pieceOf).filter(Boolean);
     const posts = (await get("community_feed", { p_limit: 60 })).filter((p) => p.ambassador_id === a.id);
-    lb.innerHTML = `<div class="lb-in profile"><div class="lb-media pf-cover">${safe(a.photo) ? `<img src="${esc(safe(a.photo))}" alt="${esc(a.name)}">` : `<i class="pf-mono">${monogram(a.name)}</i>`}</div>
+    lb.innerHTML = `<div class="lb-in profile"><div class="lb-media pf-cover">${media(a.photo) ? `<img src="${esc(media(a.photo))}" alt="${esc(a.name)}">` : `<i class="pf-mono">${monogram(a.name)}</i>`}</div>
       <div class="lb-info"><button class="x" type="button" data-close aria-label="Close">×</button>
       <span class="eyebrow-s">Birdboost ambassador${a.since ? " · since " + esc(date(a.since, { month: "short", year: "numeric" })) : ""}</span>
       <h3>${esc(a.name)}</h3><p class="mute" style="margin:0">${esc([a.city, a.style].filter(Boolean).join(" · "))}</p>
       ${a.bio ? `<p class="cap">${esc(a.bio)}</p>` : ""}
       <div class="pf-links">${a.instagram ? `<a href="https://instagram.com/${esc(String(a.instagram).replace(/^@/, ""))}" target="_blank" rel="noopener">Instagram ↗</a>` : ""}${a.tiktok ? `<a href="https://www.tiktok.com/@${esc(String(a.tiktok).replace(/^@/, ""))}" target="_blank" rel="noopener">TikTok ↗</a>` : ""}</div>
       ${fits.length ? `<div class="lbl" style="margin-top:20px">My Birdboost fits</div><div class="pf-fits">${fits.map((p) => `<a href="${esc(S.pieceUrl(p))}"><img src="${esc(S.img(p.image))}" alt=""><span>${esc(p.style)}${p.color ? " · " + esc(p.color) : ""}</span></a>`).join("")}</div>` : ""}
-      ${posts.length ? `<div class="lbl" style="margin-top:20px">Seen in the Flock</div><div class="pf-posts">${posts.slice(0, 9).map((p) => `<img src="${esc(safe(p.media_url))}" alt="" loading="lazy">`).join("")}</div>` : ""}
+      ${posts.length ? `<div class="lbl" style="margin-top:20px">Seen in the Flock</div><div class="pf-posts">${posts.slice(0, 9).map((p) => `<img src="${esc(media(p.media_url))}" alt="" loading="lazy">`).join("")}</div>` : ""}
       <p class="mute" style="font-size:13px;margin-top:18px">${a.events ? a.events + (a.events === 1 ? " event" : " events") + " with Birdboost · " : ""}${a.posts} ${a.posts === 1 ? "post" : "posts"}</p>
       </div></div>`;
     if (!lb.open) lb.showModal();
@@ -119,5 +122,5 @@
   /* ---------- events ---------- */
   const events = () => get("public_events");
 
-  window.BBCommunity = { strip, people, events, open, profile, date, safe, tag, pieceOf: (r) => pieceOf(r) };
+  window.BBCommunity = { strip, people, events, open, profile, date, safe, media, tag, pieceOf: (r) => pieceOf(r) };
 })();
