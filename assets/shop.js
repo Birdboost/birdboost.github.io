@@ -12,7 +12,7 @@
   const hasDB = !!(CFG.SUPABASE_URL && CFG.SUPABASE_ANON_KEY && !/PASTE/.test(CFG.SUPABASE_URL));
   const rpc = (fn, body) => fetch(CFG.SUPABASE_URL + "/rest/v1/rpc/" + fn, { method: "POST",
     headers: { apikey: CFG.SUPABASE_ANON_KEY, Authorization: "Bearer " + CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify(body || {}) }).then((r) => r.ok ? r.json() : Promise.reject(new Error("http " + r.status)));
+    body: JSON.stringify(body || {}) }).then(async (r) => r.ok ? r.json() : Promise.reject(new Error("http " + r.status + " " + ((await r.json().catch(() => ({}))).message || "").trim())));
   const money = (v, cur) => v == null ? null : new Intl.NumberFormat("en", { style: "currency", currency: cur || "USD", minimumFractionDigits: v % 1 ? 2 : 0 }).format(v);
   const img = (u) => /^(https?:|data:)/.test(u || "") ? u : u ? root + u : "";
   const isUUID = (s) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s || "");
@@ -280,15 +280,15 @@
     const items = cart.items(), t = totals(items), code = codeNow();
     const btn = $("place"); btn.disabled = true; btn.textContent = "Placing your order...";
     err.textContent = "";
-    let ref = "", saved = false;
+    let ref = "", saved = false, why = hasDB ? "" : "database not connected";
     if (hasDB) {
       try {
         const d = await rpc("shop_order", { p_name: buyer.name, p_phone: buyer.phone, p_email: buyer.email || null, p_city: buyer.city, p_delivery: delivery,
           p_address: buyer.address || null, p_note: v("note") || null, p_code: code || null,
           p_items: items.map((i) => i.uuid || isUUID(i.id) ? { product_id: i.uuid || i.id, size: i.size || null, qty: i.qty }
             : { item: i.id, name: i.name, color: i.color || null, size: i.size || null, qty: i.qty, price: i.price, currency: i.currency }) });
-        if (d && d.ref) { ref = d.ref; saved = true; }
-      } catch (x) {}
+        if (d && d.ref) { ref = d.ref; saved = true; } else why = (d && d.error) || "no reference returned";
+      } catch (x) { why = String((x && x.message) || x).slice(0, 200); console.warn("Order not saved in the admin page:", why); }
     }
     if (!ref) ref = newRef();
     const lines = items.map((i) => `${i.name}${i.color ? " (" + i.color + ")" : ""}${i.size ? ", size " + i.size : ""} x ${i.qty}${i.price != null ? " = " + money(i.price * i.qty, i.currency) : ""}`);
@@ -303,7 +303,7 @@
     fd.append("total", t.priced ? money(t.total, t.cur) + (t.pct ? ` (${t.pct}% off with code)` : "") : "To confirm");
     if (code) fd.append("ambassador_code", code);
     if (v("note")) fd.append("note", v("note"));
-    fd.append("saved_in_admin", saved ? "yes" : "no, only in this email");
+    fd.append("saved_in_admin", saved ? "yes" : "no, only in this email" + (why ? " (" + why + ")" : ""));
     let mailed = false;
     try { const r = await fetch(FORMSPREE, { method: "POST", body: fd, headers: { Accept: "application/json" }, signal: timeout(15000) }); mailed = r.ok; } catch (x) {}
     if (!saved && !mailed) {

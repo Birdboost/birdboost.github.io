@@ -20,6 +20,26 @@
 -- =====================================================================
 
 -- ---------------------------------------------------------------------
+-- Basics from updates 1 and 2, in case those were never run.
+-- Without them, orders fail quietly and only arrive by email.
+-- (Identical to the versions in updates 1 and 2, so safe either way.)
+-- ---------------------------------------------------------------------
+alter table public.ambassadors add column if not exists is_active boolean not null default true;
+create or replace function public._clean_code(c text) returns text
+language sql immutable as $$
+  select upper(regexp_replace(coalesce(c, ''), '[^A-Za-z0-9]', '', 'g'));
+$$;
+create or replace function public._client_ip() returns text
+language plpgsql stable as $$
+declare h json;
+begin
+  begin h := nullif(current_setting('request.headers', true), '')::json;
+  exception when others then h := null; end;
+  return coalesce(h ->> 'cf-connecting-ip', split_part(h ->> 'x-forwarded-for', ',', 1), 'unknown');
+end $$;
+grant execute on function public._clean_code(text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
 -- Ambassador profile
 -- ---------------------------------------------------------------------
 alter table public.ambassadors add column if not exists photo_url     text;

@@ -124,6 +124,10 @@ If both fail (for example the customer has no signal), the customer is told it d
 
 Until you tick **Sell in the Nest** on any piece, the Nest shows the three Righteous tees from the file `assets/catalog.js` ($15 each). Orders for them are still saved in Shop orders. To change a price there, open that file on GitHub, press the pencil, and change `price: 15`. As soon as one piece is ticked in the admin page, the Nest shows your admin pieces instead.
 
+### Orders don't show up in the admin page?
+
+If an order arrives by email but not under **Shop orders**, the order email will say "saved_in_admin: no" and why. Usually it means the database is missing an update. Run `portal-setup/fix-shop-orders.sql` in the Supabase SQL Editor (it's safe to run again). It contains updates 4 and 5 plus the basics they need from updates 1 and 2.
+
 ### Photos from more angles, and 3D models
 
 Each piece can show its front, its back, a 360° turntable and a real 3D model that customers spin and zoom. Customers can always pinch or tap **Zoom** to look closely.
