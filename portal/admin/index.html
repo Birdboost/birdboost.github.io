@@ -927,7 +927,7 @@ async function callNotify(body) {
   return j;
 }
 const PUSH_PROBLEM = {
-  unreachable: "Couldn't reach the notify function. Open this link in a new tab and send Claude what it shows: " + (CFG.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/notify",
+  unreachable: "Couldn't reach the notify function. Open this link in a new tab to see what it says: " + (CFG.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/notify",
   no_function: "The notify function isn't in Supabase yet. Follow step 2 under “Lock-screen notifications” in the setup guide.",
   jwt_on: "The notify function is there, but “Verify JWT” is still switched on. In Supabase open Edge Functions, notify, Details, switch “Verify JWT” off and save.",
   no_keys: "Press “Switch on notifications” above first.",

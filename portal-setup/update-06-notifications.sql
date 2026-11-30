@@ -173,7 +173,8 @@ begin
   insert into _push_a
   select a.id, min(s.created_at) - interval '1 minute'
   from public.ambassadors a join public.push_subscriptions s on s.ambassador_id = a.id
-  where a.is_active and a.code_status = 'active' and (a.code_expires_at is null or a.code_expires_at > now())
+  where coalesce((to_jsonb(a)->>'is_active')::boolean, true)   -- works with or without update 2
+    and a.code_status = 'active' and (a.code_expires_at is null or a.code_expires_at > now())
   group by a.id;
 
   -- New task
