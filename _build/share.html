@@ -85,6 +85,7 @@ S.load().then((list) => { $("product").innerHTML += list.map((p) => `<option val
 const show = () => {
   const x = file.files[0]; drop.querySelectorAll("img,video,.chg").forEach((n) => n.remove());
   if (!x) return;
+  $("err").textContent = /^video\//.test(x.type) && x.size > 25 * 1024 * 1024 ? "That video is over 25 MB, so it won't upload. Try one under about 20 seconds, or a photo." : "";
   const url = URL.createObjectURL(x);
   drop.insertAdjacentHTML("beforeend", (/^video\//.test(x.type) ? `<video src="${url}" muted autoplay loop playsinline></video>` : `<img src="${url}" alt="Your photo">`) + `<span class="chg">Change</span>`);
 };
@@ -112,7 +113,7 @@ f.onsubmit = async (e) => {
   } catch (x) {
     btn.disabled = false; btn.textContent = "Try again";
     const m = String(x.message || "");
-    err.textContent = m === "too_big" ? "That file is over 25 MB. Try a shorter video or a photo." : m === "not_media" ? "That file isn't a photo or a video." : m === "too_many" ? "You've sent a lot in the last hour. Try again a bit later." : "We couldn't send it just now. Check your connection and try again.";
+    err.textContent = m === "too_many" ? "You've sent a lot in the last hour. Try again a bit later." : /^(too_big|not_media|heic|network|not_set_up|upload_)/.test(m) ? U.message(x) : "We couldn't send it just now. Check your connection and try again.";
   }
 };
 }

@@ -476,6 +476,7 @@ function viewPost(v) {
   const f = v.querySelector("#pf2"), drop = v.querySelector("#drop"), dropt = v.querySelector("#dropt");
   let file = null;
   f.file.onchange = () => { file = f.file.files[0] || null; if (!file) return;
+    v.querySelector("#perr2").textContent = /^video\//.test(file.type) && file.size > 25 * 1024 * 1024 ? "That video is over 25 MB, so it won't upload. Try one under about 20 seconds, or a photo." : "";
     const url = URL.createObjectURL(file); drop.classList.add("has");
     dropt.innerHTML = /^video\//.test(file.type) ? `<video src="${url}" muted playsinline autoplay loop></video>` : `<img src="${url}" alt="Your photo">`; };
   f.camp && f.querySelectorAll("[name=camp]").forEach((r) => r.onchange = () => { const c = camps.find((x) => x.id === r.value);
@@ -495,7 +496,7 @@ function viewPost(v) {
         "Sent. Birdboost will take a look.");
     } catch (x) {
       const m = x.message || "";
-      err.textContent = m === "too_big" ? "That file is over 25 MB. Try a shorter video or a photo." : m === "not_media" ? "That file isn't a photo or video." : errText(x);
+      err.textContent = /^(too_big|not_media|heic|network|not_set_up|upload_)/.test(m) ? BBUpload.message(x) : errText(x);
       if (btn.isConnected) { btn.disabled = false; btn.textContent = "Send to Birdboost"; }
     }
   };
@@ -529,7 +530,7 @@ function viewMe(v) {
     s.textContent = "Uploading…";
     try { photoUrl = await BBUpload.send(file, (q) => s.textContent = `Uploading ${Math.round(q * 100)}%`); s.textContent = "Photo ready. Save to keep it.";
       v.querySelector(".avatar").style.backgroundImage = `url('${photoUrl}')`; v.querySelector(".avatar").textContent = ""; }
-    catch (x) { s.textContent = x.message === "too_big" ? "That photo is too big." : "Couldn't upload. Try again."; } };
+    catch (x) { s.textContent = BBUpload.message(x); } };
   const rm = v.querySelector("#rmph"); if (rm) rm.onclick = () => { removePhoto = true; photoUrl = null; const a = v.querySelector(".avatar"); a.style.backgroundImage = ""; a.textContent = initials(me.name); v.querySelector("#phs").textContent = "Save to remove your photo."; };
   f.onsubmit = (e) => { e.preventDefault();
     act(v.querySelector("#mesave"), () => rpc("amb_profile_save", { p_bio: f.bio.value, p_style: f.style.value, p_instagram: f.ig.value, p_tiktok: f.tt.value,
