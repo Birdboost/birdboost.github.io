@@ -30,7 +30,7 @@ def foot(root):
 HEAD='''<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'''
 PAGES=[('home.html','index.html','','home'),('nest.html','nest/index.html','../','shop'),('piece.html','nest/piece/index.html','../../','shop'),
-       ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events')]
+       ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events'),('invite.html','invite/index.html','../','amb')]
 def build(src,dst,root,cur,announce=True):
     s=open(src).read()
     s=s.replace('<!--HEAD-->',HEAD).replace('<!--NAV-->',nav(root,cur,announce)).replace('<!--FOOT-->',foot(root))
