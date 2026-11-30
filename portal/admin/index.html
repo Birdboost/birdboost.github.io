@@ -912,7 +912,12 @@ async function callNotify(body) {
   if (body.type === "test" && session) headers.Authorization = "Bearer " + session.access_token;
   let r;
   try { r = await fetch(NOTIFY_URL(), { method: "POST", headers, body: JSON.stringify(body) }); }
-  catch (e) { return { problem: "unreachable" }; }
+  catch (e) {
+    // Try once more as a plain request (no extra headers), which browsers send without asking first.
+    if (body.type === "test") return { problem: "unreachable" };
+    try { r = await fetch(NOTIFY_URL(), { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) }); }
+    catch (e2) { return { problem: "unreachable" }; }
+  }
   let j = {}; try { j = await r.json(); } catch (e) {}
   if (r.status === 404) return { problem: "no_function" };
   if (r.status === 401 && !j.error) return { problem: "jwt_on" };
@@ -922,7 +927,7 @@ async function callNotify(body) {
   return j;
 }
 const PUSH_PROBLEM = {
-  unreachable: "Couldn't reach the notify function. Check your connection, then make sure it's created in Supabase (Edge Functions) with the name notify.",
+  unreachable: "Couldn't reach the notify function. Open this link in a new tab and send Claude what it shows: " + (CFG.SUPABASE_URL || "").replace(/\/+$/, "") + "/functions/v1/notify",
   no_function: "The notify function isn't in Supabase yet. Follow step 2 under “Lock-screen notifications” in the setup guide.",
   jwt_on: "The notify function is there, but “Verify JWT” is still switched on. In Supabase open Edge Functions, notify, Details, switch “Verify JWT” off and save.",
   no_keys: "Press “Switch on notifications” above first.",
