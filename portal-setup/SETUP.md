@@ -204,6 +204,51 @@ Find my size then uses that piece's real measurements. Without them it uses a ge
 
 Real photos of people wearing Birdboost go in `assets/img/campaign/` and are listed in `assets/campaign.js` (there's an example inside the file). Until then the home page uses the product photos.
 
+## Lock-screen notifications (update 6)
+
+Ambassadors can get Birdboost notifications on their phone, even when it's locked, like a WhatsApp message. Admins don't get them.
+
+**What they're told about**
+
+* A new task, and the day before it's due (or on the day, if it's due sooner)
+* A new event, being invited to one or put on the team, and the day before an event they're going to (or applied for)
+* An open event that's 3 days away when they haven't applied yet
+* New merch in the preview store (about 5 minutes after you add it, so the photo is in the notification)
+* Being added to a campaign
+
+Nobody gets the same notification twice. Reminders only go out between 07:00 and 21:00 Harare time. Ambassadors whose account is inactive or whose code is revoked or expired get nothing.
+
+**How it works on phones**
+
+* **Android:** in Chrome, the ambassador opens the portal, goes to **Me** and taps **Turn on notifications**, then **Allow**. That's it.
+* **iPhone:** Apple only allows this for websites added to the home screen, and the iPhone needs iOS 16.4 or newer. The portal shows them the steps: in Safari, tap **Share**, then **Add to Home Screen**, open **The Flock** from the home screen, log in, then **Me**, **Turn on notifications**, **Allow**. The portal then works like an app with the Birdboost icon.
+* Each phone is switched on separately. Logging out switches that phone off. **Turn off** under **Me** stops them on that phone.
+
+### One-time setup (about 10 minutes)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-06-notifications.sql`, and press **Run**. It's safe to run again. Run update 5 first if you haven't.
+
+**Step 2: the sender.** This is a small program that lives in your Supabase project and delivers the notifications.
+
+1. In Supabase, click **Edge Functions** in the left menu.
+2. Press **Deploy a new function**, then choose **Via Editor**.
+3. Delete the example code in the editor. Open `portal-setup/notify-function.ts` on GitHub, press the **copy** button (two squares, top right of the file), and paste it into the editor.
+4. At the bottom, change the function name to exactly `notify`, then press **Deploy function**. Wait until it says it's deployed.
+5. Still on the notify function, open its **Details** (or **Settings**) tab. Find the switch called **Verify JWT** (it may say **Enforce JWT verification**), switch it **off**, and press **Save**. The sender checks who is asking by itself, so this is safe.
+
+You don't need to paste any keys or passwords anywhere.
+
+**Step 3: switch on.** Open the admin page, go to **Settings**, and press **Switch on notifications** in the Lock-screen notifications box. Then press **Check the setup**. It should say "Everything is connected." If it doesn't, it tells you which step to look at.
+
+**Step 4: tell the Flock.** Ask ambassadors to open the portal and tap **Turn on notifications** (on Home or under Me). Once one has, choose their name in Settings and press **Send a test**. It should appear on their phone within a few seconds.
+
+### If something isn't working
+
+* **"Check the setup" says the function isn't there:** redo step 2 and make sure the name is exactly `notify`.
+* **It says Verify JWT is still on:** redo step 2, point 5.
+* **One ambassador gets nothing:** on iPhone, check they opened the Flock from the home screen icon (not Safari) when they switched it on, and that **Settings, Notifications, The Flock** is allowed. On Android, check Chrome is allowed to show notifications. Then ask them to tap **Turn off** and **Turn on notifications** again, and send a test.
+* **Nobody gets anything any more:** in Settings, open **Problems?** and press **Make new keys**. Every ambassador then needs to tap **Turn on notifications** again.
+
 ## Good to know
 
 - **Free plan limits.** Supabase's free plan is plenty for this. If nobody uses the portal for 7 days, Supabase pauses the project. If that happens, log in to supabase.com and press **Restore project**. Nothing is lost.

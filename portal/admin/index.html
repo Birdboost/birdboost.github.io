@@ -901,6 +901,80 @@ function wireSaleForm() {
 }
 
 // ================= SETTINGS =================
+// ---------- Lock-screen notifications (update 6) ----------
+const NOTIFY_URL = () => CFG.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/notify";
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+// The check is sent without your login on purpose: the database's own calls
+// have none either, so this shows whether they get through.
+async function callNotify(body) {
+  const { data: { session } } = await db.auth.getSession();
+  const headers = { "Content-Type": "application/json", apikey: CFG.SUPABASE_ANON_KEY };
+  if (body.type === "test" && session) headers.Authorization = "Bearer " + session.access_token;
+  let r;
+  try { r = await fetch(NOTIFY_URL(), { method: "POST", headers, body: JSON.stringify(body) }); }
+  catch (e) { return { problem: "unreachable" }; }
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 404) return { problem: "no_function" };
+  if (r.status === 401 && !j.error) return { problem: "jwt_on" };
+  if (j.error === "not_set_up") return { problem: "no_keys" };
+  if (j.error === "not_admin" || /not_admin/.test(j.error || "")) return { problem: "not_admin" };
+  if (!r.ok || j.error) return { problem: "error", detail: j.error || r.status };
+  return j;
+}
+const PUSH_PROBLEM = {
+  unreachable: "Couldn't reach the notify function. Check your connection, then make sure it's created in Supabase (Edge Functions) with the name notify.",
+  no_function: "The notify function isn't in Supabase yet. Follow step 2 under “Lock-screen notifications” in the setup guide.",
+  jwt_on: "The notify function is there, but “Verify JWT” is still switched on. In Supabase open Edge Functions, notify, Details, switch “Verify JWT” off and save.",
+  no_keys: "Press “Switch on notifications” above first.",
+  not_admin: "Your login isn't on the admin list.",
+  error: "The notify function answered with an error",
+};
+async function fillPushAdmin() {
+  const box = document.getElementById("pushadm"); if (!box) return;
+  const st = await db.rpc("admin_push_status");
+  if (!box.isConnected) return;
+  if (st.error) { box.innerHTML = `<h3>Lock-screen notifications</h3><p class="small mute">Not set up yet. Run <b>update 6</b> from the setup guide (portal-setup/update-06-notifications.sql), then come back here.</p>`; return; }
+  const s = st.data;
+  if (!s.ready) {
+    box.innerHTML = `<h3>Lock-screen notifications</h3><p class="small">Ambassadors can get notifications on their phones for new tasks, events and merch, invitations, campaigns, and reminders before due dates and events.</p>
+      <p class="small mute">Do this after creating the notify function in Supabase (the setup guide explains how). It makes the private key that proves notifications come from Birdboost, and keeps it where only the server can read it.</p>
+      <button class="btn g" id="pushsetup">Switch on notifications</button>`;
+    box.querySelector("#pushsetup").onclick = (e) => pushSetup(e.currentTarget);
+    return;
+  }
+  const subs = ok(await db.from("push_subscriptions").select("ambassador_id,device,created_at"));
+  const people = [...new Set(subs.map((x) => x.ambassador_id))].map((id) => byId(D.ambassadors, id)).filter(Boolean).sort((a, b) => a.full_name.localeCompare(b.full_name));
+  box.innerHTML = `<h3>Lock-screen notifications</h3>
+    <p class="small"><b style="color:var(--g2)">On.</b> ${s.ambassadors ? `${s.ambassadors} ambassador${s.ambassadors === 1 ? " has" : "s have"} them on (${s.devices} phone${s.devices === 1 ? "" : "s"}).` : "No ambassador has switched them on yet. Each one taps “Turn on notifications” under Me in their portal."}
+      ${s.sent_7d ? ` ${s.sent_7d} sent in the last 7 days.` : ""}</p>
+    <p class="small mute">They go out by themselves: new tasks, events and merch, invitations, campaigns, the day before a task is due, and the day before an event. Reminders only go out between 07:00 and 21:00.</p>
+    <div class="row" style="margin-top:10px"><select id="pushwho" aria-label="Ambassador to test"${people.length ? "" : " disabled"}>${people.length ? people.map((a) => `<option value="${esc(a.id)}">${esc(a.full_name)}</option>`).join("") : "<option>Nobody has them on yet</option>"}</select>
+      <button class="btn sm" id="pushtest"${people.length ? "" : " disabled"}>Send a test</button><button class="btn sm" id="pushcheck">Check the setup</button></div>
+    <p class="small" id="pushres" role="status" style="min-height:1.2em;margin-top:8px"></p>
+    <details style="margin-top:6px"><summary class="small mute">Problems?</summary><p class="small mute">If notifications stopped completely, you can make new keys. Every ambassador then needs to tap “Turn on notifications” again.</p><button class="btn sm bad" id="pushreset">Make new keys</button></details>`;
+  const res = box.querySelector("#pushres");
+  box.querySelector("#pushcheck").onclick = (e) => busy(e.currentTarget, async () => { const r = await callNotify({ type: "sweep" });
+    res.textContent = r.problem ? (PUSH_PROBLEM[r.problem] + (r.detail ? `: ${r.detail}` : "")) : "Everything is connected." + (r.sent ? ` It just sent ${r.sent} waiting notification${r.sent === 1 ? "" : "s"}.` : ""); }).catch(() => {});
+  const t = box.querySelector("#pushtest");
+  if (t) t.onclick = (e) => busy(e.currentTarget, async () => { const who = box.querySelector("#pushwho"), name = who.selectedOptions[0].textContent;
+    const r = await callNotify({ type: "test", ambassador_id: who.value });
+    res.textContent = r.problem ? PUSH_PROBLEM[r.problem] + (r.detail ? `: ${r.detail}` : "")
+      : r.sent ? `Sent to ${name} (${r.sent} phone${r.sent === 1 ? "" : "s"}). It should appear on their lock screen within a few seconds.`
+      : r.gone ? `${name}'s phone no longer accepts notifications (they may have switched them off or removed the app). Ask them to tap “Turn on notifications” again.`
+      : `Couldn't deliver to ${name}'s phone. Try again in a minute.`;
+    if (r.gone) fillPushAdmin(); }).catch(() => {});
+  box.querySelector("#pushreset").onclick = (e) => confirm("Make new keys? Every ambassador will need to switch notifications on again.") && pushSetup(e.currentTarget);
+}
+async function pushSetup(btn) {
+  await busy(btn, async () => {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+    const priv = await crypto.subtle.exportKey("jwk", kp.privateKey);
+    ok(await db.rpc("admin_push_setup", { p_public: pub, p_private: priv }));
+  }, "Notifications are switched on").catch(() => {});
+  await refresh();
+}
+
 function vSettings(v) {
   const S = D.settings;
   v.innerHTML = `<h2>Settings</h2>
@@ -912,6 +986,7 @@ function vSettings(v) {
       ${shopReady ? `<label>Discount for customers using an ambassador code (%)<input name="shop_discount_percent" type="number" min="0" max="90" step="1" value="${esc(S.shop_discount_percent || "")}"><span class="hint">Shown in the Nest at checkout. Leave empty to agree the discount on WhatsApp.</span></label>
       <label>Ambassador commission per piece sold<input name="commission_per_piece" type="number" min="0" step="0.01" value="${esc(S.commission_per_piece || "")}"><span class="hint">Shown on each ambassador's dashboard, worked out from the sales you record. Leave empty to hide it.</span></label>` : ""}</div>
       <button class="btn g">Save settings</button></form>
+    <div class="card" id="pushadm" style="margin-bottom:22px"><h3>Lock-screen notifications</h3><p class="small mute"><span class="spin"></span></p></div>
     <div class="card" style="margin-bottom:22px"><h3>Links</h3>
       <p class="small">Ambassador portal: <a href="${PORTAL_URL}" target="_blank" rel="noopener">${PORTAL_URL}</a></p>
       <p class="small">This admin page: <a href="${location.href.split("#")[0]}">${location.href.split("#")[0]}</a></p></div>
@@ -925,6 +1000,7 @@ function vSettings(v) {
     await busy(e.target.querySelector("button"), async () => ok(await db.from("admins").insert({ email: e.target.email.value.trim().toLowerCase() })), "Admin added"); refresh(); };
   v.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => { if (!confirm(`Remove ${b.dataset.rm} as an admin?`)) return;
     await busy(b, async () => ok(await db.from("admins").delete().eq("email", b.dataset.rm)), "Removed"); refresh(); });
+  fillPushAdmin();
 }
 
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (user && TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); } });

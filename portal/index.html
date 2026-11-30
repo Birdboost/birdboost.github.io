@@ -6,6 +6,13 @@
 <meta name="robots" content="noindex, nofollow">
 <title>The Flock · Birdboost ambassadors</title>
 <link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="The Flock">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -142,6 +149,14 @@ nav.bottom .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;he
 .switch{display:flex;gap:12px;align-items:flex-start;cursor:pointer}
 .switch input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--g)}
 .more{display:grid;border:1px solid var(--line)}
+.pushcard{border:1px solid var(--line);padding:18px;background:#111}
+.pushcard.on{border-color:var(--g)}
+.pushcard > b{display:block;font-size:17px}
+.pushcard p{margin:6px 0 10px}
+.pushlist,.steps{margin:0 0 14px;padding-left:20px;display:grid;gap:6px}
+.pushlist li::marker{color:var(--g)}
+.pushhint{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--g);padding:14px 16px;margin:0 0 18px;background:#0f170e}
+.pushhint b{display:block}
 .more button,.more a{display:flex;justify-content:space-between;align-items:center;background:none;border:0;border-top:1px solid var(--line);color:var(--ink);padding:16px;font:700 16px Inter,sans-serif;text-decoration:none;cursor:pointer;text-align:left}
 .more > :first-child{border-top:0}
 .recv{display:grid;gap:0;border:1px solid var(--line)}
@@ -234,7 +249,7 @@ function showLogin(msg = "") {
     e.preventDefault();
     const btn = e.target.querySelector("button"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     code = ci.value.replace(/[^A-Z0-9]/gi, "");
-    try { await load(); localStorage.setItem(KEY, code); render(); }
+    try { await load(); localStorage.setItem(KEY, code); render(); syncPush(true); }
     catch (err) { if (/account_inactive/.test(err.message || "")) return; code = ""; const le = document.getElementById("lerr"); if (le) le.textContent = errText(err); if (btn.isConnected) { btn.disabled = false; btn.textContent = "Enter"; } }
   };
   ci.focus();
@@ -253,7 +268,7 @@ function showInactive() {
     try { await load(); localStorage.setItem(KEY, code); render(); } catch (err) { if (!isCodeErr(err)) { toast(errText(err), 1); e.target.disabled = false; } else if (/account_inactive/.test(err.message)) toast("Still inactive", 1); } };
   document.getElementById("other").onclick = () => logout();
 }
-function logout(msg) { localStorage.removeItem(KEY); localStorage.removeItem("bb_flock_me"); code = ""; data = null; showLogin(msg || ""); }
+function logout(msg) { if (typeof forgetPush === "function") forgetPush(code); localStorage.removeItem(KEY); localStorage.removeItem("bb_flock_me"); code = ""; data = null; showLogin(msg || ""); }
 
 // ---------- Main ----------
 const ICONS = {
@@ -383,7 +398,7 @@ function viewHome(v) {
     ...(nextEvent ? [`<div><span class="eyb">Next event</span><p style="margin:4px 0 0"><b>${esc(nextEvent.title)}</b>, ${esc(fmtDate(nextEvent.starts_at))}${nextEvent.location ? ` at ${esc(nextEvent.location)}` : ""}. <a href="#events" data-go="events">Brief</a></p></div>`] : []),
     ...(openTasks.length ? [`<div><span class="eyb">Tasks</span><p style="margin:4px 0 0">${openTasks.length} task${openTasks.length === 1 ? "" : "s"} to do${openTasks[0].due_date ? `, the first due ${esc(fmtDate(openTasks[0].due_date, false))}` : ""}. <a href="#tasks" data-go="tasks">Open</a></p></div>`] : []),
   ];
-  v.innerHTML = `
+  v.innerHTML = `<div class="pushhint" id="pushhint" hidden></div>
     ${nextItems.length ? `<div class="secth"><h2>Up next</h2><span class="idx">01</span></div><div class="nextup">${nextItems.join("")}</div>` : ""}
     ${data.world ? `<div class="secth"><h2>Your journey</h2><span class="idx">${nextItems.length ? "02" : "01"}</span></div>
     <ol class="journey">${steps.map((s, i) => { const isNext = !s.done && !nextMarked && (nextMarked = true);
@@ -410,7 +425,7 @@ function viewHome(v) {
     : `<div class="secth"><h2>Your tasks</h2></div><p class="mute">${openTasks.length ? `${openTasks.length} to do.` : "You're all caught up."} <a href="#tasks" data-go="tasks">Open your tasks</a></p>`}`;
   v.querySelectorAll("[data-camp]").forEach((b) => b.addEventListener("click", () => { postPrefill.campaign = b.dataset.camp; }, true));
   v.querySelectorAll("[data-cdone],[data-cundo]").forEach((b) => b.onclick = () => act(b, () => rpc("amb_campaign_done", { p_campaign: b.dataset.cdone || b.dataset.cundo, p_done: !!b.dataset.cdone }), b.dataset.cdone ? "Nice. Marked as done." : "Okay"));
-  bindFits(v);
+  bindFits(v); fillPushHint();
 }
 const STATUSWORD = { pending: "Waiting for review", approved: "On the website", featured: "Featured", private: "Kept private", rejected: "Not used" };
 function fitsGrid(list, withDelete, limit) {
@@ -504,9 +519,10 @@ function viewMe(v) {
       ${p.show_publicly ? `<p class="small" style="margin-top:10px"><a href="${esc(pub)}" target="_blank" rel="noopener">See the public ambassadors page</a></p>` : ""}
     </form>` : `<div class="me-head">${avatar({}, true)}<div><h3 style="margin:0">${esc(me.name)}</h3></div></div><p class="small mute">Profile editing switches on after a Birdboost admin finishes one setup step.</p>`}
     ${data.world ? `<div class="secth"><h2>All my posts</h2><span class="idx">${(w.submissions || []).length}</span></div>${fitsGrid(w.submissions || [], true)}` : ""}
+    <div id="pushwrap"${pushKey() ? "" : " hidden"}><div class="secth"><h2>Notifications</h2></div><div id="pushbox"></div></div>
     <div class="secth"><h2>More</h2></div>
     <div class="more"><button data-go="store">Preview store <span aria-hidden="true">→</span></button><button data-go="chat">Chat and WhatsApp group <span aria-hidden="true">→</span></button><a href="../nest/?code=${encodeURIComponent(me.store_code)}">The Nest with my code <span aria-hidden="true">→</span></a></div>`;
-  bindFits(v);
+  bindFits(v); fillPush();
   const f = v.querySelector("#mef"); if (!f) return;
   let photoUrl = null, removePhoto = false;
   f.photo.onchange = async () => { const file = f.photo.files[0]; if (!file) return; const s = v.querySelector("#phs");
@@ -643,6 +659,105 @@ function openDlg(title, html) {
 dlg.addEventListener("close", () => { if (dlgReturn && dlgReturn.isConnected) dlgReturn.focus(); dlgReturn = null; });
 dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
 
+// ---------- Lock-screen notifications ----------
+// Phones get a notification for new tasks, events and merch, and reminders
+// before due dates and events. On iPhone this only works once the Flock has
+// been added to the home screen (Apple's rule), so we explain that first.
+const PUSH = {
+  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  installed: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  can: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+};
+const pushKey = () => (data && data.settings && data.settings.vapid_public_key) || "";
+const keyBytes = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
+const sameKey = (sub, k) => { try { const a = new Uint8Array(sub.options.applicationServerKey), b = keyBytes(k); return a.length === b.length && a.every((x, i) => x === b[i]); } catch (e) { return true; } };
+const deviceName = () => PUSH.ios ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : "Computer";
+let swReady = null;
+if ("serviceWorker" in navigator) swReady = navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).catch(() => null);
+
+// off-admin: Birdboost hasn't switched notifications on yet. need-install: iPhone, not on the home screen yet.
+async function pushState() {
+  if (!pushKey()) return "not-ready";
+  if (!PUSH.can) return PUSH.ios && !PUSH.installed ? "need-install" : "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  const reg = await swReady; if (!reg) return "unsupported";
+  const sub = await reg.pushManager.getSubscription();
+  return sub && Notification.permission === "granted" && localStorage.getItem("bb_push_off") !== "1" ? "on" : "off";
+}
+async function subscribeHere() {
+  const reg = await swReady; if (!reg) throw new Error("no_sw");
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub, pushKey())) { await sub.unsubscribe(); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey()) });
+  const j = sub.toJSON();
+  await rpc("amb_push_subscribe", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_device: deviceName() });
+}
+async function pushOn(btn) {
+  // Ask first, straight from the tap: iPhones only show the question then.
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") { toast(perm === "denied" ? "Notifications are blocked. See the steps below to allow them." : "Notifications stay off for now.", perm === "denied"); fillPush(); return; }
+  if (btn) { btn.disabled = true; btn.innerHTML = '<span class="spin"></span>'; }
+  try { localStorage.removeItem("bb_push_off"); await subscribeHere(); toast("Notifications are on for this phone"); }
+  catch (e) { if (!isCodeErr(e)) toast("Couldn't switch notifications on. Check your connection and try again.", 1); }
+  fillPush();
+}
+async function pushOff(btn) {
+  btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
+  localStorage.setItem("bb_push_off", "1");
+  try { const reg = await swReady, sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { await rpc("amb_push_unsubscribe", { p_endpoint: sub.endpoint }).catch(() => {}); await sub.unsubscribe(); } } catch (e) {}
+  toast("Notifications are off for this phone"); fillPush();
+}
+// Quietly keeps this phone signed up (for example after a new access code).
+let pushSynced = false;
+async function syncPush(force) {
+  if ((pushSynced && !force) || !pushKey() || !PUSH.can || Notification.permission !== "granted" || localStorage.getItem("bb_push_off") === "1") return;
+  pushSynced = true; try { await subscribeHere(); } catch (e) {}
+}
+async function forgetPush(oldCode) {
+  try { const reg = await swReady, sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { if (oldCode) { try { await db.rpc("amb_push_unsubscribe", { p_code: oldCode, p_endpoint: sub.endpoint }); } catch (e) {} } await sub.unsubscribe(); } } catch (e) {}
+  pushSynced = false;
+}
+const PUSH_WHAT = `<ul class="pushlist"><li>A new task, and the day before it's due</li><li>A new event, an invitation, and the day before your event</li><li>New merch in the preview store</li><li>A campaign you're added to</li></ul>`;
+async function fillPush() {
+  const box = document.getElementById("pushbox"); if (!box) return;
+  const st = await pushState(); if (!box.isConnected) return;
+  const html = {
+    "not-ready": "",
+    on: `<div class="pushcard on"><b>✓ Notifications are on for this phone</b><p class="small mute">You'll get them even when your phone is locked.</p>${PUSH_WHAT}<button class="btn sm" id="pushoff">Turn off</button></div>`,
+    off: `<div class="pushcard"><b>Get Birdboost on your lock screen</b><p class="small mute">Switch on notifications and your phone tells you about:</p>${PUSH_WHAT}<button class="btn g" id="pushon">Turn on notifications</button></div>`,
+    "need-install": `<div class="pushcard"><b>Get Birdboost on your lock screen</b><p class="small mute">On iPhone, notifications work once the Flock is on your home screen. It takes 30 seconds:</p>
+      <ol class="steps"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button <span aria-hidden="true">(the square with an arrow, at the bottom)</span>.</li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>The Flock</b> from your home screen and log in with your access code.</li><li>Come back to <b>Me</b> and tap <b>Turn on notifications</b>.</li></ol>
+      <p class="small mute">This needs iOS 16.4 or newer. If you don't see the option, update your iPhone in Settings, General, Software Update.</p></div>`,
+    unsupported: `<div class="pushcard"><b>Notifications</b><p class="small mute">This browser can't show notifications. On Android, open the portal in <b>Chrome</b>. On iPhone, use <b>Safari</b> and add the Flock to your home screen.</p></div>`,
+    blocked: `<div class="pushcard"><b>Notifications are blocked on this phone</b><p class="small mute">To allow them:</p>
+      <ul class="steps">${PUSH.ios ? `<li>Open <b>Settings</b>, then <b>Notifications</b>, then <b>The Flock</b>, and switch on <b>Allow Notifications</b>.</li>` : `<li>Tap the icon to the left of the web address, then <b>Permissions</b> (or <b>Site settings</b>), then <b>Notifications</b>, and choose <b>Allow</b>.</li>`}</ul>
+      <button class="btn sm" id="pushagain">I've allowed them</button></div>`,
+  }[st];
+  box.innerHTML = html; box.hidden = !html;
+  const on = box.querySelector("#pushon"); if (on) on.onclick = () => pushOn(on);
+  const off = box.querySelector("#pushoff"); if (off) off.onclick = () => pushOff(off);
+  const ag = box.querySelector("#pushagain"); if (ag) ag.onclick = () => Notification.permission === "granted" ? pushOn(ag) : (toast("Still blocked. Follow the steps above.", 1), fillPush());
+}
+// A small nudge on Home until notifications are on (or the ambassador says no thanks).
+async function fillPushHint() {
+  const el = document.getElementById("pushhint"); if (!el || localStorage.getItem("bb_push_hint") === "no") return;
+  const st = await pushState(); if (!el.isConnected || (st !== "off" && st !== "need-install")) return;
+  el.innerHTML = `<div><b>Never miss a task or event</b><span class="small mute">Get Birdboost notifications on your lock screen.</span></div>
+    <div class="row"><button class="btn sm g" id="hinton">${st === "off" ? "Turn on" : "Show me how"}</button><button class="btn sm" id="hintno" aria-label="Not now">Not now</button></div>`;
+  el.hidden = false;
+  el.querySelector("#hinton").onclick = (e) => st === "off" ? pushOn(e.currentTarget).then(() => { el.hidden = true; }) : (tab = "me", history.replaceState(null, "", "#me"), render(), setTimeout(() => document.getElementById("pushbox")?.scrollIntoView({ block: "center" }), 50));
+  el.querySelector("#hintno").onclick = () => { localStorage.setItem("bb_push_hint", "no"); el.hidden = true; };
+}
+// Tapping a notification while the portal is open: go to the right tab, fresh.
+if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("message", async (e) => {
+  if (!e.data || !data) return;
+  if (e.data.type === "bb-resubscribe") return syncPush(true);
+  if (e.data.type === "bb-open") { const h = new URL(e.data.url).hash.slice(1); if (TABS.some(([k]) => k === h)) tab = h; history.replaceState(null, "", "#" + tab);
+    try { await load(); } catch (err) {} if (data) { render(); scrollTo(0, 0); } }
+});
+
 // ---------- Start ----------
 (async () => {
   if (!CFG.SUPABASE_URL || CFG.SUPABASE_URL.startsWith("PASTE") || !window.supabase) {
@@ -656,7 +771,7 @@ dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
   setInterval(recheck, 60000);
   document.addEventListener("visibilitychange", recheck);
   if (!code) return showLogin();
-  try { await load(); render(); } catch (e) { if (!isCodeErr(e)) showLogin(errText(e)); }
+  try { await load(); render(); syncPush(); } catch (e) { if (!isCodeErr(e)) showLogin(errText(e)); }
 })();
 </script>
 </body>
