@@ -822,7 +822,7 @@ const ORDER_STATUS = [["new", "New"], ["confirmed", "Confirmed"], ["paid", "Paid
 function vOrders(v) {
   const recorded = (o) => D.sales.some((s) => (s.note || "").includes(o.ref));
   v.innerHTML = `<div class="bar"><h2>Shop orders</h2></div>
-    <p class="mute">Order requests from the Nest on the website. Nothing has been paid: contact the customer (tap their number) to confirm stock, delivery and payment, then move the order along. When it's paid, press “Add to sales” so the ambassador whose code was used gets the credit.</p>
+    <p class="mute">Order requests from the Nest on the website. Nothing has been paid: contact the customer (tap their number) to confirm stock, delivery and payment, then move the order along. When it's paid, press “Add to sales” so the ambassador gets the credit. If the customer didn't use a code, you choose the ambassador.</p>
     ${D.orders.length ? `<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Pieces</th><th>Total</th><th>Code</th><th>Status</th><th></th></tr></thead><tbody>
       ${D.orders.map((o) => {
         const amb = o.ambassador_id ? byId(D.ambassadors, o.ambassador_id) : null;
@@ -834,15 +834,28 @@ function vOrders(v) {
         <td>${o.total != null ? esc(money(o.total, o.currency)) + (o.discount_pct ? `<div class="small mute">${esc(o.discount_pct)}% off</div>` : "") : '<span class="mute">Agree on WhatsApp</span>'}</td>
         <td>${o.store_code ? `<code>${esc(o.store_code)}</code><div class="small">${amb ? esc(amb.full_name) : '<span style="color:var(--warn)">No match</span>'}</div>` : '<span class="mute">—</span>'}</td>
         <td><select data-os="${o.id}" aria-label="Status of order ${esc(o.ref)}">${ORDER_STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${l}</option>`).join("")}</select></td>
-        <td class="acts">${o.store_code && amb ? (recorded(o) ? '<span class="pill g">In sales</span>' : `<button class="btn sm" data-tosale="${o.id}">Add to sales</button>`) : ""}</td></tr>`; }).join("")}</tbody></table></div>`
+        <td class="acts">${recorded(o) ? '<span class="pill g">In sales</span>' : o.status === "cancelled" ? "" : `<button class="btn sm${o.status === "paid" || o.status === "sent" ? " g" : ""}" data-tosale="${o.id}">Add to sales</button>`}</td></tr>`; }).join("")}</tbody></table></div>`
     : `<div class="empty"><h3>No shop orders yet</h3><p>When a customer sends an order from the Nest, it shows up here. Make sure the pieces you sell are marked “Sell in the Nest” under Preview store.</p></div>`}`;
   v.querySelectorAll("select[data-os]").forEach((s) => s.onchange = async () => {
     try { ok(await db.from("shop_orders").update({ status: s.value }).eq("id", s.dataset.os)); toast("Order " + s.selectedOptions[0].textContent.toLowerCase()); await refresh(); } catch (e) { toast(errText(e), 1); } });
-  v.querySelectorAll("[data-tosale]").forEach((b) => b.onclick = async () => {
-    const o = byId(D.orders, b.dataset.tosale);
-    const rows = (o.items || []).map((i) => ({ store_code: o.store_code, product_id: i.product_id || null, item: [i.name, i.color, i.size].filter(Boolean).join(" · "), quantity: i.qty || 1,
+  // Record a paid order as a sale. If the customer didn't use a code, choose the ambassador who made the sale.
+  const toSale = async (b, o, a) => {
+    if (!o.ambassador_id || o.ambassador_id !== a.id) ok(await db.from("shop_orders").update({ store_code: a.store_code, ambassador_id: a.id }).eq("id", o.id));
+    const rows = (o.items || []).map((i) => ({ store_code: a.store_code, product_id: i.product_id || null, item: [i.name, i.color, i.size].filter(Boolean).join(" · "), quantity: i.qty || 1,
       amount: i.price == null ? null : Math.round(i.price * (i.qty || 1) * (1 - (o.discount_pct || 0) / 100) * 100) / 100, currency: o.currency || "USD", customer: o.name, sold_on: todayHarare(), note: "Shop order " + o.ref }));
-    await busy(b, async () => ok(await db.from("sales").insert(rows)), "Added to sales"); refresh(); });
+    ok(await db.from("sales").insert(rows));
+  };
+  v.querySelectorAll("[data-tosale]").forEach((b) => b.onclick = async () => {
+    const o = byId(D.orders, b.dataset.tosale), amb = o.ambassador_id ? byId(D.ambassadors, o.ambassador_id) : null;
+    if (amb) { await busy(b, () => toSale(b, o, amb), `Added to sales for ${amb.full_name}`); return refresh(); }
+    const list = D.ambassadors.filter((a) => a.is_active !== false).sort((x, y) => x.full_name.localeCompare(y.full_name));
+    openDlg("Add to sales: " + o.ref, `<p>${o.store_code ? `The code <b>${esc(o.store_code)}</b> doesn't match an ambassador.` : "The customer didn't use an ambassador code."} Which ambassador made this sale?</p>
+      <form id="sf2"><label>Ambassador<select name="amb" required><option value="">Choose</option>${list.map((a) => `<option value="${a.id}">${esc(a.full_name)} (${esc(a.store_code)})</option>`).join("")}</select></label>
+      <p class="small mute">The pieces count towards their place in the flock. If no ambassador was involved, there's nothing to record: just set the order to Paid.</p>
+      <button class="btn g">Add to sales</button></form>`);
+    document.getElementById("sf2").onsubmit = async (e) => { e.preventDefault(); const a = byId(D.ambassadors, e.target.amb.value); if (!a) return;
+      await busy(e.target.querySelector("button"), () => toSale(b, o, a), `Added to sales for ${a.full_name}`); dlg.close(); refresh(); };
+  });
 }
 
 // ================= SALES =================
