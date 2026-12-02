@@ -3,7 +3,7 @@
    IDEA: one bird (you), the flock (us), the nest (where the pieces live).
    COLOUR: near-black ground, warm white type, Birdboost green as the one sharp accent, forest green for atmosphere.
    TYPE: Anton for the loud lines, Instrument Serif italic for the human ones, Inter for everything you read. */
-:root{color-scheme:dark;--bg:#0a0a0a;--bg2:#101110;--ink:#f3f2ec;--mute:#a3a59f;--dim:#8a8c86;--g:#3fae3a;--g2:#9be38f;--forest:#0f2410;--sand:#c9b497;--line:#262725;--card:#141514;--r:18px;
+:root{color-scheme:dark;--bg:#0a0a0a;--bg2:#101110;--ink:#f3f2ec;--mute:#a3a59f;--dim:#6f716c;--g:#3fae3a;--g2:#9be38f;--forest:#0f2410;--sand:#c9b497;--line:#262725;--card:#141514;--r:18px;
   --display:Anton,Impact,'Arial Narrow',sans-serif;--serif:'Instrument Serif',Georgia,'Times New Roman',serif;--sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;--ease:cubic-bezier(.2,.7,.1,1)}
 *{box-sizing:border-box;min-width:0}
 html{scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}

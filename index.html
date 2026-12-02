@@ -17,9 +17,8 @@
 if(/[?&]code=/.test(q))location.replace('nest/'+q+h);
 else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')location.replace('flock/'+q+h);})();
 </script>
-<link rel="preload" href="assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/bb.css">
 <link rel="stylesheet" href="assets/shop.css">
 <style>
@@ -33,10 +32,9 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 .cv-title span>i{display:inline-block;font-style:normal;animation:cvup 1.1s var(--ease) both}
 .cv-title span:nth-child(2)>i{animation-delay:.08s}.cv-title span:nth-child(3)>i{animation-delay:.16s}
 .cv-title .serif{color:var(--g2);font-size:.86em;letter-spacing:0}
-.cv-title span:nth-child(3){margin-top:-.22em}
 @keyframes cvup{from{transform:translateY(102%)}}
-.cv-a{grid-column:8/12;grid-row:2/4;position:relative;z-index:1;margin-top:clamp(10px,3vh,40px);transform:translate3d(0,calc((var(--p,.5) - .5) * -140px),0)}
-.cv-b{grid-column:10/13;grid-row:3;position:relative;z-index:2;margin-top:-38%;transform:translate3d(0,calc((var(--p,.5) - .5) * -300px),0)}
+.cv-a{grid-column:7/12;grid-row:2/4;position:relative;z-index:1;margin-top:clamp(10px,3vh,40px);transform:translate3d(0,calc((var(--p,.5) - .5) * -140px),0)}
+.cv-b{grid-column:5/8;grid-row:3;position:relative;z-index:2;margin-top:-26%;transform:translate3d(0,calc((var(--p,.5) - .5) * -300px),0)}
 .cv-a figure,.cv-b figure{margin:0;position:relative;overflow:hidden;background:#111;animation:cvin 1.4s var(--ease) .2s both}
 .cv-b figure{animation-delay:.45s;box-shadow:0 30px 60px -20px #000}
 @keyframes cvin{from{clip-path:inset(100% 0 0 0)}to{clip-path:inset(0 0 0 0)}}
@@ -44,7 +42,7 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 .cv-b img{width:100%;aspect-ratio:333/385;object-fit:cover}
 .cv-cap{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:13px;color:var(--mute)}
 .cv-cap a{color:var(--ink)}
-.cv-side{grid-column:1/6;grid-row:3;align-self:end;padding-bottom:clamp(30px,6vh,64px);position:relative;z-index:3}
+.cv-side{grid-column:1/5;grid-row:3;align-self:end;padding-bottom:clamp(30px,6vh,64px);position:relative;z-index:3}
 .cv-side p{font:400 clamp(20px,1.7vw,24px)/1.35 var(--serif);font-style:italic;color:#e5e4dc;max-width:19em;margin:0 0 22px}
 .cv-side .row{display:flex;gap:10px;flex-wrap:wrap}
 .cv-ticker{border-top:1px solid #ffffff1f;margin-top:auto;overflow:hidden;white-space:nowrap;padding:14px 0;font:400 13px var(--sans);letter-spacing:.18em;text-transform:uppercase;color:var(--mute)}
@@ -144,27 +142,6 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
   .ev-list .d{grid-column:1/-1}.ev-list .pl{grid-column:1}
   .ev-empty p,.ev-empty ul{grid-column:1/-1}
 }
-
-/* before the drop */
-.drop{padding:clamp(90px,12vw,170px) 0;border-top:1px solid var(--line)}
-.drop-top{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 18px;align-items:end}
-.drop-top .label{grid-column:1/-1;margin-bottom:22px}
-.drop-date{grid-column:1/8;margin:0;font:400 clamp(120px,22vw,340px)/.78 var(--display);letter-spacing:-.02em}
-.drop-date i{font-style:normal;color:var(--g2)}
-.drop-lead{grid-column:8/13;margin:0;font:400 clamp(20px,1.8vw,26px)/1.35 var(--serif);font-style:italic;color:#e5e4dc}
-.drop-count{display:block;margin-top:16px;font:600 12px var(--sans);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
-.drop-list{list-style:none;margin:clamp(50px,7vw,90px) 0 0;padding:0;border-top:1px solid var(--line)}
-.drop-list li{display:grid;grid-template-columns:70px minmax(0,1fr) minmax(0,1.3fr) 230px;gap:18px;align-items:baseline;padding:26px 0;border-bottom:1px solid var(--line)}
-.drop-list h3{margin:0;font:400 clamp(28px,3vw,44px)/1 var(--display);text-transform:uppercase}
-.drop-list p{margin:0;color:#cfcfc8}
-.drop-list .btn{white-space:nowrap;justify-self:end}
-@media(max-width:900px){
-  .drop-date{grid-column:1/-1}
-  .drop-lead{grid-column:1/-1;margin-top:22px}
-  .drop-list li{grid-template-columns:44px minmax(0,1fr);gap:8px 12px}
-  .drop-list p,.drop-list .btn{grid-column:2}
-  .drop-list .btn{justify-self:start;margin-top:8px}
-}
 @media(prefers-reduced-motion:reduce){.coll-pin{position:relative;height:auto;padding:90px 0}.coll{height:auto!important}.coll-track{transform:none!important;width:auto;overflow-x:auto}.cv-ticker div{animation:none}}
 </style>
 </head>
@@ -182,7 +159,7 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 <!-- 01 · the cover -->
 <section class="cover" data-progress aria-labelledby="h1">
   <div class="wrap cv-grid">
-    <div class="cv-meta label"><span><b>Birdboost</b> &nbsp;<span id="issue">Vol. 01</span></span><span><span id="dropline">Faith-driven clothing · Zimbabwe</span></span></div>
+    <div class="cv-meta label"><span><b>Birdboost</b> &nbsp;<span id="issue">Vol. 01</span></span><span>Faith-driven clothing · Zimbabwe</span></div>
     <h1 class="cv-title" id="h1"><span><i>God</i></span><span><i>made</i></span><span><i class="serif">me.</i></span></h1>
     <div class="cv-a" data-perch="0.78" data-perch-desktop>
       <figure id="cva"><img src="assets/img/righteous-green.jpg" alt="The Righteous tee in green" width="333" height="385"></figure>
@@ -191,7 +168,7 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
     <div class="cv-b"><figure><img src="assets/img/righteous-nude.jpg" alt="The Righteous tee in nude" width="333" height="385"></figure></div>
     <div class="cv-side">
       <p>Clothing with a message, made in Zimbabwe for people who know they were made on purpose.</p>
-      <div class="row"><a class="btn w" href="nest/">Enter the Nest <span class="arr">→</span></a><a class="btn o" href="#seen" id="cv2">Seen in the Flock</a></div>
+      <div class="row"><a class="btn w" href="nest/">Enter the Nest <span class="arr">→</span></a><a class="btn o" href="#seen">Seen in the Flock</a></div>
     </div>
   </div>
   <div class="cv-ticker" aria-hidden="true"><div><span>Righteous Tee</span><b>✦</b><span>God made me</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Worn together</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b><span>Righteous Tee</span><b>✦</b><span>God made me</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Worn together</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b></div></div>
@@ -215,19 +192,6 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
   <div class="coll-pin">
     <div class="wrap secthead"><h2 id="h-coll">The <span class="serif">collection</span></h2><p><span class="idx">03</span> &nbsp;Every piece, one after another. Tap one to see it up close, find your size and order.</p></div>
     <div class="coll-track" id="track"></div>
-  </div>
-</section>
-
-
-<!-- 04 · before the drop (shown while there are no photos, people or events yet) -->
-<section class="drop" id="launch" aria-labelledby="h-drop" hidden>
-  <div class="wrap">
-    <div class="drop-top">
-      <div class="label"><span class="idx">04</span><b>The first drop</b></div>
-      <h2 id="h-drop" class="drop-date"><span id="dd">21</span><i>.</i><span id="dm">01</span></h2>
-      <p class="drop-lead"><span id="dlong">21 January</span>. The Righteous tee goes out, the first ambassadors put it on, and this page fills up with the people wearing it.<span class="drop-count" id="dcount"></span></p>
-    </div>
-    <ol class="drop-list" id="droplist"></ol>
   </div>
 </section>
 
@@ -340,43 +304,14 @@ S.load().then((list) => {
   addEventListener("load", () => { size(); move(); });
 });
 
-/* Seen in the Flock, the people and events: only real, approved content.
-   Whatever has nothing in it yet folds into one "first drop" chapter instead of three empty ones. */
-const launchDay = K.launch ? new Date(K.launch + "T00:00:00+02:00") : null;
-const fmtLong = (d) => d.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "Africa/Harare" });
-const daysTo = launchDay ? Math.ceil((launchDay - Date.now()) / 864e5) : 0;
-if (launchDay && daysTo > 0) {
-  $("dropline").textContent = "First drop · " + fmtLong(launchDay);
-  $("dd").textContent = launchDay.toLocaleDateString("en-GB", { day: "2-digit", timeZone: "Africa/Harare" });
-  $("dm").textContent = launchDay.toLocaleDateString("en-GB", { month: "2-digit", timeZone: "Africa/Harare" });
-  $("dlong").textContent = fmtLong(launchDay);
-  $("dcount").textContent = daysTo === 1 ? "Tomorrow" : daysTo + " days to go";
-} else { $("dlong").textContent = "It's here"; $("h-drop").innerHTML = "Out<i>.</i>"; }
-const applyBy = new Date("2026-12-16T23:59:59+02:00"), applyOpen = Date.now() < applyBy;
-Promise.all([
-  C.strip($("strip"), { hideEmpty: true }).catch(() => []),
-  C.people($("ppl"), { onEmpty: () => {} }).catch(() => []),
-  C.events().catch(() => []),
-]).then(([posts, ppl, ev]) => {
-  const rows = [];
-  if (!ppl.length) { $("people").hidden = true;
-    rows.push(["The people", applyOpen ? `Ten places in the first flock of ambassadors. Applications close ${fmtLong(applyBy)}.` : "The first flock of ambassadors is chosen. You'll meet them here at the drop.", applyOpen ? ["flock/", "Become an ambassador"] : ["flock/", "About the Flock"]]); }
-  if (!posts.length) { $("seen").hidden = true; $("seen").id = "seen-later";
-    rows.push(["Seen in the Flock", "Real people wearing Birdboost, at church, on the street, at events. Every photo here is sent in by the person in it.", ["flock/share/", "Share your fit"], "seen"]); }
-  if (!ev.length) { $("events").hidden = true;
-    rows.push(["Where we show up", "The first events are being planned. Each gets its own page, then a recap with the photos.", ["events/", "Events"]]); }
-  else {
-    const list = ev.slice(0, 5);
-    $("evlist").hidden = false;
-    $("evlist").innerHTML = list.map((e) => `<li><a href="events/?e=${esc(e.id)}"><span class="d">${esc(C.date(e.starts_at, { day: "numeric", month: "short", year: "numeric" }))}${e.starts_at && new Date(e.starts_at) > new Date() ? " · upcoming" : e.photos ? " · " + e.photos + " photos" : ""}</span><b>${esc(e.title)}</b><span class="pl">${esc(e.location || "")}</span><span aria-hidden="true">→</span></a></li>`).join("");
-  }
-  if (rows.length) {
-    $("launch").hidden = false;
-    $("droplist").innerHTML = rows.map(([t, p, [href, cta], id], i) => `<li${id ? ` id="${id}"` : ""}><span class="idx">${String(i + 1).padStart(2, "0")}</span><h3>${esc(t)}</h3><p>${esc(p)}</p><a class="btn o" href="${href}">${esc(cta)} <span class="arr">→</span></a></li>`).join("");
-    if (!posts.length) { $("cv2").href = "#launch"; $("cv2").textContent = "The first drop"; }
-  }
-  // renumber the section labels so they always run in order
-  let n = 3; document.querySelectorAll("main > section:not([hidden]) .secthead .idx, main > section:not([hidden]) > .wrap > .label .idx, main > section:not([hidden]) .drop-top .label .idx").forEach((el) => { if (el.closest(".coll") || el.closest(".mf") ) return; el.textContent = String(++n).padStart(2, "0"); });
+/* Seen in the Flock, the people and events: only real, approved content */
+C.strip($("strip"));
+C.people($("ppl"), { onEmpty: () => { $("ppl").hidden = true; $("pplempty").hidden = false; } });
+C.events().then((ev) => {
+  if (!ev.length) { $("evempty").hidden = false; return; }
+  const list = ev.slice(0, 5);
+  $("evlist").hidden = false;
+  $("evlist").innerHTML = list.map((e) => `<li><a href="events/?e=${esc(e.id)}"><span class="d">${esc(C.date(e.starts_at, { day: "numeric", month: "short", year: "numeric" }))}${e.starts_at && new Date(e.starts_at) > new Date() ? " · upcoming" : e.photos ? " · " + e.photos + " photos" : ""}</span><b>${esc(e.title)}</b><span class="pl">${esc(e.location || "")}</span><span aria-hidden="true">→</span></a></li>`).join("");
 });
 }
 </script>

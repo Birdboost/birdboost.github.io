@@ -19,8 +19,7 @@
 /* gallery: a column of big images on desktop, a swipe on phones */
 .gal{display:grid;gap:10px}
 .gal figure{margin:0;position:relative;background:#111;overflow:hidden;cursor:zoom-in}
-.gal figure img{width:100%;height:auto;aspect-ratio:333/385;object-fit:cover}
-@media(min-width:901px){.gal.one{position:sticky;top:88px;max-width:560px}}
+.gal figure img{width:100%;aspect-ratio:333/385;object-fit:cover}
 .gal figure.wide img{aspect-ratio:4/3}
 .gal figcaption{position:absolute;left:12px;bottom:10px;font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#fff;text-shadow:0 1px 6px #000}
 .gal .g3d{aspect-ratio:1;cursor:grab}
@@ -35,11 +34,11 @@
 .panel .price{font:400 34px var(--display)}
 .panel .price.soft{font:600 14px var(--sans);color:var(--mute)}
 .panel .lead{font:400 21px/1.35 var(--serif);font-style:italic;color:#e3e3db;margin:0}
-.swatches{display:flex;gap:10px;flex-wrap:wrap}
-.swatches a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--mute);font-size:12px;width:64px}
-.swatches a img{width:64px;height:74px;object-fit:cover;outline:1px solid transparent;outline-offset:2px}
-.swatches a[aria-current=true]{color:var(--ink)}
-.swatches a[aria-current=true] img{outline-color:var(--ink)}
+.cols{display:flex;gap:10px;flex-wrap:wrap}
+.cols a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--mute);font-size:12px;width:64px}
+.cols a img{width:64px;height:74px;object-fit:cover;outline:1px solid transparent;outline-offset:2px}
+.cols a[aria-current=true]{color:var(--ink)}
+.cols a[aria-current=true] img{outline-color:var(--ink)}
 .sizehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .fmsbtn{background:none;border:0;color:var(--g2);font:600 14px var(--sans);cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
 .fitnote{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -141,7 +140,7 @@ S.load().then((list) => {
   $("piece").innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="../">The Nest</a><span aria-hidden="true">/</span><a href="../">${esc(p.category || "Pieces")}</a><span aria-hidden="true">/</span><span>${esc(p.style)}</span></nav>
   <div class="pv">
     <div>
-      <div class="gal${pics.length === 1 ? " one" : ""}" id="gal">${pics.map((g, i) => `<figure class="${g.wide ? "wide" : ""}" data-z="${i}"><img src="${esc(S.img(g.src))}" alt="${esc(p.style)}${p.color ? " in " + esc(p.color) : ""}${g.label ? ", " + esc(g.label.toLowerCase()) : ""}" ${i ? 'loading="lazy"' : ""} width="333" height="385">${g.label || g.caption ? `<figcaption>${esc(g.caption || g.label)}</figcaption>` : ""}</figure>`).join("")}
+      <div class="gal" id="gal">${pics.map((g, i) => `<figure class="${g.wide ? "wide" : ""}" data-z="${i}"><img src="${esc(S.img(g.src))}" alt="${esc(p.style)}${p.color ? " in " + esc(p.color) : ""}${g.label ? ", " + esc(g.label.toLowerCase()) : ""}" ${i ? 'loading="lazy"' : ""} width="333" height="385">${g.label || g.caption ? `<figcaption>${esc(g.caption || g.label)}</figcaption>` : ""}</figure>`).join("")}
         ${p.model || p.back ? `<figure class="g3d" id="g3d" aria-label="${p.model ? "3D view" : "360° view"}"><div id="v3" style="height:100%"></div><figcaption>${p.model ? "3D · drag to turn" : "360° · drag to turn"}</figcaption></figure>` : ""}</div>
       <div class="galbar" id="galbar" aria-hidden="true"></div>
     </div>
@@ -150,7 +149,7 @@ S.load().then((list) => {
       <h1>${esc(p.style)}</h1>
       <div class="sub"><span>${esc(p.color || "")}</span>${p.price != null ? `<span class="price">${esc(S.money(p.price, p.currency))}</span>` : `<span class="price soft">Price confirmed when we contact you</span>`}</div>
       ${p.description ? `<p class="lead">${esc(p.description)}</p>` : ""}
-      ${sib.length > 1 ? `<div><div class="lbl">Colour · ${esc(p.color)}</div><div class="swatches">${sib.map((s) => `<a href="${esc(S.pieceUrl(s))}"${s.id === p.id ? ' aria-current="true"' : ""}><img src="${esc(S.img(s.image))}" alt=""><span>${esc(s.color)}</span></a>`).join("")}</div></div>` : ""}
+      ${sib.length > 1 ? `<div><div class="lbl">Colour · ${esc(p.color)}</div><div class="cols">${sib.map((s) => `<a href="${esc(S.pieceUrl(s))}"${s.id === p.id ? ' aria-current="true"' : ""}><img src="${esc(S.img(s.image))}" alt=""><span>${esc(s.color)}</span></a>`).join("")}</div></div>` : ""}
       <form id="pf" novalidate>
         ${p.sizes.length ? `<div class="sizehead"><div class="lbl" id="szl" style="margin:0">Size</div><button class="fmsbtn" type="button" id="fms">Find my size</button></div>
         <div class="sizes" id="sz" role="radiogroup" aria-labelledby="szl" style="margin-top:10px">${p.sizes.map((s) => `<label><input type="radio" name="size" value="${esc(s)}"><span>${esc(s)}</span>${rec && rec.size === s ? '<b class="rec-dot">For you</b>' : ""}</label>`).join("")}</div>

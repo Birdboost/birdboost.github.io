@@ -122,19 +122,6 @@ input[aria-invalid=true],textarea[aria-invalid=true]{border-color:light-dark(#b3
 @media (prefers-reduced-motion:reduce){.float{transition:none}}
 @media(max-width:860px){.hgrid,.two,.tees{grid-template-columns:minmax(0,1fr)}.perks{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{min-height:340px}}
 @media(max-width:520px){.perks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.perk{height:150px}.face{padding:14px}.front .big{font-size:21px}.back{font-size:13px;line-height:1.35}.back .big{font-size:19px!important}.sizes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.sizes span{min-width:0;width:100%}.ages{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr)}.step{grid-template-columns:minmax(0,1fr);gap:2px}.fig{min-height:280px}}
-
-/* ---- refresh: same editorial language as the rest of the site ---- */
-.ten,.cta,.clock div,.face,.tees,.ages div,input,select,textarea,.sizes span,.msg,.out pre,.err:not(:empty),.meback,.topbar .login{border-radius:0!important}
-.cta{font:700 15px var(--sans);letter-spacing:.02em;min-height:52px}
-.cta.g{background:var(--ink);color:#0a0a0a}
-.ten{background:none;color:var(--ink);border:1px solid #ffffff40;padding:10px 16px}
-.ten b,.ten strong{color:var(--g2)}
-.back{background:#0f2410;color:var(--ink)}
-.sizes input:checked+span{background:var(--ink);border-color:var(--ink);color:#0a0a0a}
-input,select,textarea{border:0;border-bottom:1px solid #ffffff40;background:transparent;padding-left:2px}
-input:focus,select:focus,textarea:focus{border-bottom-color:var(--g2);outline:none}
-ul.ck li::before{border-radius:0;width:14px;height:2px;top:22px;-webkit-mask:none;background:var(--g2)}
-.hero,.fhero{border-bottom:0}
 </style>
 <style>
 /* The ambassador page lives in the same night world as the rest of the site. */
@@ -186,7 +173,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
       <h1 id="fh1">Join the <span class="g">Flock.</span></h1>
       <p class="sub2">Become an ambassador. Find your place in the movement.</p>
       <div class="ten"><b>10</b> spots only. That's the whole team.</div>
-      <p class="lead">You aren't just wearing Birdboost. You're becoming part of the flock. We're building the crew that carries Birdboost into the drop on 21 January: wear the pieces, make the content, bring your people, and rep a brand that puts faith first.</p>
+      <p class="lead">You aren't just wearing Birdboost. You're becoming part of the flock. We're building the crew that carries Birdboost into the drop on 28 December: wear the pieces, make the content, bring your people, and rep a brand that puts faith first.</p>
       <div class="row2"><a class="cta g" href="#apply">Apply for a spot</a><a class="cta o" href="#place">Find your place</a></div>
     </div>
     <div data-me-show>
@@ -242,7 +229,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
         <div class="step"><b>By 16 Dec</b><span>Apply below. It takes two minutes.</span></div>
         <div class="step"><b>17 to 20 Dec</b><span>Shortlisted? We'll have a quick 10 minute call or meet, then confirm the final 10 in writing.</span></div>
         <div class="step"><b>By 23 Dec</b><span>Onboarding: the brand story, the Flock pose, the launch plan, and your ambassador WhatsApp group.</span></div>
-        <div class="step"><b>December</b><span>Shoot day. Then we go live on 21 January.</span></div>
+        <div class="step"><b>December</b><span>Shoot day. Then we go live on 28 December.</span></div>
       </div>
       <div class="ages">
         <div><b>18+</b>You can apply.</div>
@@ -371,7 +358,7 @@ const tick = () => {
   let ms = Math.max(0, DEADLINE - Date.now());
   const d = Math.floor(ms/864e5), h = Math.floor(ms%864e5/36e5), m = Math.floor(ms%36e5/6e4), s = Math.floor(ms%6e4/1e3);
   $('cd').textContent = d; $('ch').textContent = h; $('cm').textContent = m; $('cs').textContent = String(s).padStart(2,'0');
-  if (!ms) { clearInterval(clk); } if (!ms) $('clock').innerHTML = '<div style="text-align:left"><b style="font-size:22px">Applications have closed</b><span>Thank you, Flock. Watch for the launch on 21 January.</span></div>';
+  if (!ms) { clearInterval(clk); } if (!ms) $('clock').innerHTML = '<div style="text-align:left"><b style="font-size:22px">Applications have closed</b><span>Thank you, Flock. Watch for the launch on 28 December.</span></div>';
 };
 const clk = setInterval(tick, 1000); tick();
 
