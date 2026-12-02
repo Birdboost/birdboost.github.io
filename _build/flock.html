@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Join the Flock · Become a Birdboost ambassador</title>
-<meta name="description" content="Ten places in the first Birdboost flock. Become an ambassador: free piece, first look at new designs, your own code. Applications close 6 December.">
+<meta name="description" content="Ten places in the first Birdboost flock. Become an ambassador: free piece, first look at new designs, your own code. Applications close 16 December.">
 <meta name="theme-color" content="#0a0a0a">
 <meta property="og:title" content="Join the Flock · Birdboost">
-<meta property="og:description" content="Only 10 ambassador spots. Applications close 6 December.">
+<meta property="og:description" content="Only 10 ambassador spots. Applications close 16 December.">
 <meta property="og:image" content="../tees.jpg">
 <link rel="icon" href="../assets/logo.png">
 <!--HEAD-->
@@ -188,7 +188,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
       <div><b id="ch">–</b><span>hours</span></div>
       <div><b id="cm">–</b><span>minutes</span></div>
       <div><b id="cs">–</b><span>seconds</span></div>
-      <div style="text-align:left;min-width:140px"><span>Applications close</span><b style="font-size:22px">6 December</b></div>
+      <div style="text-align:left;min-width:140px"><span>Applications close</span><b style="font-size:22px">16 December</b></div>
     </div>
   </div>
 </section>
@@ -226,9 +226,9 @@ html:not(.is-me) [data-me-show]{display:none!important}
     <div>
       <h2>How it works</h2>
       <div class="steps">
-        <div class="step"><b>By 6 Dec</b><span>Apply below. It takes two minutes.</span></div>
-        <div class="step"><b>7 to 13 Dec</b><span>Shortlisted? We'll have a quick 10 minute call or meet, then confirm the final 10 in writing.</span></div>
-        <div class="step"><b>By 13 Dec</b><span>Onboarding: the brand story, the Flock pose, the launch plan, and your ambassador WhatsApp group.</span></div>
+        <div class="step"><b>By 16 Dec</b><span>Apply below. It takes two minutes.</span></div>
+        <div class="step"><b>17 to 20 Dec</b><span>Shortlisted? We'll have a quick 10 minute call or meet, then confirm the final 10 in writing.</span></div>
+        <div class="step"><b>By 23 Dec</b><span>Onboarding: the brand story, the Flock pose, the launch plan, and your ambassador WhatsApp group.</span></div>
         <div class="step"><b>December</b><span>Shoot day. Then we go live on 28 December.</span></div>
       </div>
       <div class="ages">
@@ -245,7 +245,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
     <div>
       <h2>Find your place</h2>
       <p class="invite">Ten places in the formation. Tap one. If it feels like yours, the application is right below.</p>
-      <p class="mute" style="margin-top:14px">Picking a spot is just for fun. It doesn't reserve a place; the team chooses the final ten after 6 December.</p>
+      <p class="mute" style="margin-top:14px">Picking a spot is just for fun. It doesn't reserve a place; the team chooses the final ten after 16 December.</p>
     </div>
     <div>
       <div class="fig" id="fig"><svg id="flock" role="img" aria-label="A V formation of 10 birds, one for each ambassador spot"></svg></div>
@@ -288,7 +288,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
       <p class="mute" style="font-size:14px">We only use your details to review your application and contact you about it. We also note which link brought you here, so we know where the Flock is finding us. Nothing is shared or sold.</p>
       <button class="cta g" type="submit" id="sub">Send my application</button>
       <div class="out" id="out">
-        <div class="msg ok show" id="okmsg"><b>Application received. Thank you!</b> We'll be in touch on WhatsApp after 6 December if you're shortlisted. Keep an eye on Birdboost in the meantime.</div>
+        <div class="msg ok show" id="okmsg"><b>Application received. Thank you!</b> We'll be in touch on WhatsApp after 16 December if you're shortlisted. Keep an eye on Birdboost in the meantime.</div>
         <div id="fallback" style="display:none">
           <div class="msg no show">We couldn't send your application just now. Please send it to us on WhatsApp instead, or try again in a minute.</div>
           <pre id="txt"></pre>
@@ -311,7 +311,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
 <script src="../assets/site.js"></script>
 <script>
 {
-const DEADLINE = Date.parse('2026-12-06T23:59:00+02:00');
+const DEADLINE = Date.parse('2026-12-16T23:59:00+02:00');
 const WA = '263713875931';
 /* Paste your Formspree form ID here (the part after formspree.io/f/) */
 const FORM_ID = 'mdegjvad';
@@ -387,7 +387,7 @@ const ro = new ResizeObserver(draw); ro.observe($('fig'));
 const pick = el => {
   const g = el.closest('.bird'); if (!g) return;
   mine = +g.dataset.i; draw(); $('h_spot').value = mine+1;
-  $('flocknote').textContent = `Spot #${mine+1} has your name on it. Apply before 6 December to claim a place.`;
+  $('flocknote').textContent = `Spot #${mine+1} has your name on it. Apply before 16 December to claim a place.`;
   const nb = svg.querySelector(`[data-i="${mine}"]`); if (nb) nb.focus();
 };
 svg.addEventListener('click', e => pick(e.target));
