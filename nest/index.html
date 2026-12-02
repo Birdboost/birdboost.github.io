@@ -13,8 +13,9 @@
 /* Old links to a piece (nest/#righteous-green) now open its own page. */
 (function(){var h=location.hash.slice(1);if(h&&h!=='cart'&&h!=='shop'&&/^[a-z0-9-]+$/i.test(h))location.replace('piece/?id='+encodeURIComponent(h)+(location.search?'&'+location.search.slice(1):''));})();
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="../assets/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="../assets/bb.css">
 <link rel="stylesheet" href="../assets/shop.css">
 <style>
@@ -33,7 +34,7 @@
 .inside button[aria-pressed=true]{color:var(--ink)}
 .inside button[aria-pressed=true]::before{content:"→ ";color:var(--g)}
 .inside .idx{font-size:12px}
-.how{display:flex;gap:6px 26px;flex-wrap:wrap;margin:clamp(30px,4vw,50px) 0 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;font-size:14px;color:var(--mute)}
+.how{position:relative;background:#0a0a0acc;display:flex;gap:6px 26px;flex-wrap:wrap;margin:clamp(30px,4vw,50px) 0 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;font-size:14px;color:var(--mute)}
 .how li b{color:var(--ink);font-weight:600;margin-right:6px}
 .mybar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-top:18px;padding:14px 0;border-bottom:1px solid #3fae3a55;font-size:14px}
 .mybar code{font:800 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--g2)}
@@ -55,7 +56,9 @@
 .pc .col{grid-column:2;color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
 .pc .dots{display:inline-flex;gap:5px}
 .pc .dots i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff40}
-.pc .pr{font:400 22px var(--display);grid-row:1}
+.pc .meta .idx{grid-column:1;grid-row:1}
+.pc h3{grid-column:2;grid-row:1}
+.pc .pr{font:400 22px var(--display);grid-column:3;grid-row:1;justify-self:end}
 .pc .pr.soft{font:600 12px var(--sans);color:var(--mute)}
 .pc .go{grid-column:2/4;font-size:13px;color:var(--mute);opacity:0;transform:translateY(-4px);transition:.4s var(--ease)}
 .pc:hover .go,.pc:focus-visible .go{opacity:1;transform:none}
@@ -156,11 +159,13 @@
 {
 const { esc } = window.BB, S = window.BBShop, C = window.BBCommunity;
 const $ = (id) => document.getElementById(id);
-let products = [], cat = "All", sort = "feat";
+let products = [], cat = "All", sort = "feat", curN = 0;
 
 const rhythm = ["s-hero", "s-side", "s-side", "s-off", "s-off2", "s-third", "s-third", "s-third", "s-half", "s-half"];
 function card(p, i, list) {
-  const sib = S.siblings(list, p), cls = rhythm[i % rhythm.length];
+  // a small collection sits in one even row, so every piece gets the same weight
+  const n = curN, cls = n <= 3 ? "s-third" : n === 4 ? "s-half" : rhythm[i % rhythm.length];
+  const sib = S.siblings(list, p);
   const story = (cls === "s-hero" || cls === "s-off") && p.description ? `<p class="story">${esc(p.description.split(". ")[0].replace(/\.$/, ""))}.</p>` : "";
   return `<a class="pc ${cls}" href="${esc(S.pieceUrl(p))}">
     <div class="ph"><img src="${esc(S.img(p.image))}" alt="${esc(p.style)}${p.color ? " in " + esc(p.color) : ""}" loading="${i < 3 ? "eager" : "lazy"}" width="333" height="385">${p.back ? `<img class="alt" src="${esc(S.img(p.back))}" alt="" loading="lazy">` : ""}${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}</div>
@@ -174,15 +179,17 @@ function paint() {
   if (sort === "lo") list = [...list].sort((a, b) => pv(a) - pv(b));
   if (sort === "hi") list = [...list].sort((a, b) => (b.price ?? -1) - (a.price ?? -1));
   $("count").textContent = list.length === 1 ? "1 piece" : list.length + " pieces";
+  curN = list.length;
   let html = list.map((p, i) => card(p, i, products)).join("");
   // a pause between pieces: the line the brand is built on
-  if (list.length > 3) { const cut = html.split("</a>"); cut.splice(3, 0, `<div class="interlude"><q>“For we are God's handiwork, created to do good works.”</q><cite>Ephesians 2:10 · on every Righteous tee</cite></div>`); html = cut.join("</a>"); }
+  if (list.length > 5) { const cut = html.split("</a>"); cut.splice(3, 0, `<div class="interlude"><q>“For we are God's handiwork, created to do good works.”</q><cite>Ephesians 2:10 · on every Righteous tee</cite></div>`); html = cut.join("</a>"); }
   $("lay").innerHTML = list.length ? html : `<p class="empty">Nothing here yet.</p>`;
   if (window.BBBird && BBBird.rescan) BBBird.rescan();
 }
 function paintInside() {
   const counts = products.reduce((m, p) => (m[p.category] = (m[p.category] || 0) + 1, m), {});
   const cats = ["All", ...Object.keys(counts)];
+  $("inside").hidden = cats.length < 3; // one category: nothing to filter
   $("inside").innerHTML = cats.map((c) => `<button type="button" aria-pressed="${c === cat}" data-cat="${esc(c)}"><span>${esc(c === "All" ? "Everything" : c)}</span><span class="idx">${c === "All" ? products.length : counts[c]}</span></button>`).join("");
 }
 $("inside").addEventListener("click", (e) => { const b = e.target.closest("[data-cat]"); if (!b) return; cat = b.dataset.cat; paintInside(); paint(); });
