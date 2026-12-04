@@ -86,6 +86,7 @@ td .btn{margin:2px 0}
 <script src="../config.js"></script>
 <script src="../viewer3d.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="invites.js"></script>
 <script>
 const CFG = window.BB_CONFIG || {};
 const app = document.getElementById("app"), dlg = document.getElementById("dlg");
@@ -190,6 +191,7 @@ async function loadAll() {
   worldReady = !ap.error && !sb.error && !cp.error;
   Object.assign(D, { applications: worldReady ? ap.data : [], submissions: worldReady ? sb.data : [], campaigns: worldReady ? cp.data : [], campaign_people: cpp.data || [], received: rc.data || [] });
   if (worldReady && !TABS.some(([k]) => k === "content")) TABS.splice(1, 0, ["apps", "Applications"], ["content", "Content"], ["campaigns", "Campaigns"]);
+  await loadInvites(); // personal invitations (once update-07 has been run)
 }
 async function refresh() { await loadAll(); render(); }
 
@@ -258,7 +260,7 @@ function render() {
   });
   const sel = app.querySelector(".tabs [aria-selected=true]"); if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
   const v = document.getElementById("view");
-  ({ ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, sales: vSales, settings: vSettings }[tab] || vAmb)(v);
+  ({ ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, invites: invitesReady ? vInvites : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, sales: vSales, settings: vSettings }[tab] || vAmb)(v);
   labelTables(v);
   if (same) window.scrollTo(0, scrollY); // stay in place after saving something
 }

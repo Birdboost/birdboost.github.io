@@ -260,3 +260,11 @@ You don't need to paste any keys or passwords anywhere.
 - **Privacy.** Only people with a working code see the preview store. A photo link copied out of the portal will still open for anyone who has it, so ask ambassadors not to share screenshots or links before a drop.
 - **Ambassadors stay logged in** on their phone until they press Log out, or until you revoke or replace their code.
 - **Times** are shown in Harare time.
+
+## Personal invitations (update 7)
+
+1. Supabase > SQL Editor > New query. Paste all of `update-07-invites.sql`, press Run.
+2. Open the admin page and press Refresh. A new **Invitations** tab appears.
+3. Press **+ New invitation**, type the person's name (and a personal message if you like), press **Create invitation**, then **Send on WhatsApp** or **Copy link**.
+4. Their link looks like `birdboost.github.io/invite/john`. The tab shows when they open it and when they apply.
+5. **Page wording** changes the application link and every list on the invitation page for everyone.
