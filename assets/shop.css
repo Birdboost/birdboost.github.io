@@ -154,3 +154,9 @@ dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-fil
   .eb-perks li{grid-template-columns:30px minmax(0,1fr)}
   .eb-perks li span:last-child{grid-column:2}
 }
+
+/* consent tick boxes (Early Birds, checkout) */
+.agree{display:grid!important;grid-template-columns:22px minmax(0,1fr);gap:10px!important;align-items:start;font-weight:400!important;font-size:13.5px!important;line-height:1.5;color:#cfcfc8;margin-top:12px;cursor:pointer}
+.agree input{width:20px!important;height:20px;min-height:0!important;margin:2px 0 0;padding:0;accent-color:var(--g);cursor:pointer}
+.agree a{color:var(--g2)}
+.agree.bad{color:#ff8a80}

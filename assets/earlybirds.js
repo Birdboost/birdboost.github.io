@@ -45,9 +45,10 @@
     return `<form class="eb-form" novalidate>
       <label for="${id}-n">First name <small>(optional)</small></label><input class="field" id="${id}-n" name="name" autocomplete="given-name" maxlength="60">
       <label for="${id}-e">Email</label><input class="field" id="${id}-e" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="160">
+      <label class="agree" for="${id}-ok"><input type="checkbox" id="${id}-ok" name="consent" value="yes"><span>I'm 16 or older, and I agree to get news and my welcome code from Birdboost by email. I've read the <a href="${esc(window.BB.root)}privacy/" target="_blank">Privacy Policy</a>.</span></label>
       <p class="err" role="alert"></p>
       <button class="btn w">Join Early Birds <span class="arr">→</span></button>
-      <p class="mute small eb-fine">Free, and you can leave any time. We only use your email for Birdboost news.</p>
+      <p class="mute small eb-fine">Free, and you can leave any time: every email has an unsubscribe link. We only use your email for Birdboost news.</p>
       ${info.channel ? `<div class="eb-or"><span>or</span></div>${channelBtn("o")}` : ""}
     </form>`;
   }
@@ -58,7 +59,7 @@
       const me = store.get("bb-eb", null);
       // keep anything already typed when the page refreshes the box
       const was = {}, act = document.activeElement && el.contains(document.activeElement) ? document.activeElement.name : null;
-      el.querySelectorAll("form input").forEach((x) => { was[x.name] = x.value; });
+      el.querySelectorAll("form input").forEach((x) => { was[x.name] = x.type === "checkbox" ? x.checked : x.value; });
       el.innerHTML = `<div class="eb${compact ? " eb-compact" : ""}">
         <div class="eb-copy">
           <div class="label">${el.dataset.idx ? `<span class="idx">${esc(el.dataset.idx)}</span>` : ""}<b>The customer list</b></div>
@@ -67,7 +68,7 @@
           ${compact ? "" : `<ul class="eb-perks">${perks().map(([b, t], k) => `<li><span class="idx">${["i.", "ii.", "iii."][k]}</span><b>${esc(b)}</b><span>${esc(t)}</span></li>`).join("")}</ul>`}
         </div>
         <div class="eb-box">${me && me.email ? doneHtml(me) : formHtml(id)}</div></div>`;
-      el.querySelectorAll("form input").forEach((x) => { if (was[x.name]) x.value = was[x.name]; });
+      el.querySelectorAll("form input").forEach((x) => { if (!was[x.name]) return; if (x.type === "checkbox") x.checked = true; else x.value = was[x.name]; });
       if (act) { const x = el.querySelector(`form [name="${act}"]`); if (x) x.focus(); }
       wire();
     };
@@ -83,6 +84,8 @@
         const err = f.querySelector(".err"), btn = f.querySelector("button"), email = f.email.value.trim(), name = f.elements.name.value.trim();
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { err.textContent = "Please add an email like name@example.com."; f.email.setAttribute("aria-invalid", "true"); f.email.focus(); return; }
         f.email.removeAttribute("aria-invalid"); err.textContent = "";
+        if (!f.consent.checked) { err.textContent = "Please tick the box to say you're 16 or older and happy to get our emails."; f.consent.closest(".agree").classList.add("bad"); f.consent.focus(); return; }
+        f.consent.closest(".agree").classList.remove("bad");
         btn.disabled = true; btn.textContent = "Joining...";
         const cur = (store.get("bb-code", null) || {}).code || "";
         const amb = isEB(cur) ? "" : cur, ad = window.BB.ad ? window.BB.ad() : "";
@@ -99,7 +102,7 @@
           const fd = new FormData();
           fd.append("_subject", "New Early Bird: " + email); fd.append("form", "Early Birds sign-up");
           fd.append("email", email); fd.append("_replyto", email); if (name) fd.append("name", name);
-          if (amb) fd.append("ambassador_code", amb); if (ad) fd.append("ad", ad); fd.append("page", page);
+          if (amb) fd.append("ambassador_code", amb); if (ad) fd.append("ad", ad); fd.append("page", page); fd.append("consent", "yes: 16 or older, agreed to emails and the Privacy Policy");
           fd.append("saved_in_admin", "no, only in this email (send them a welcome code yourself)");
           try { const r = await fetch(FORMSPREE, { method: "POST", body: fd, headers: { Accept: "application/json" } }); if (r.ok) me = { email, name: name.split(" ")[0], code: "" }; } catch (x) {}
         }

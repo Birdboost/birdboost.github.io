@@ -25,12 +25,13 @@ def foot(root):
     <div><h4>The Flock</h4><a href="{home}#seen">Seen in the Flock</a><a href="{root}flock/share/">Share your fit</a><a href="{root}flock/">Become an ambassador</a><a href="{root}portal/">Ambassador log in</a></div>
     <div><h4>Follow</h4><a href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@official_birdboost.inc" target="_blank" rel="noopener">TikTok</a></div>
   </div>
-  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Faith-driven clothing and community, Zimbabwe</span><span class="serif" style="font-size:17px">God made me.</span></div>
+  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Faith-driven clothing and community, Zimbabwe</span><span class="legal-links"><a href="{root}privacy/">Privacy Policy</a><a href="{root}terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">God made me.</span></div>
 </div></footer>'''
 HEAD='''<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'''
 PAGES=[('home.html','index.html','','home'),('nest.html','nest/index.html','../','shop'),('piece.html','nest/piece/index.html','../../','shop'),
-       ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events')]
+       ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events'),
+       ('privacy.html','privacy/index.html','../','legal'),('terms.html','terms/index.html','../','legal')]
 def build(src,dst,root,cur,announce=True):
     s=open(src).read()
     s=s.replace('<!--HEAD-->',HEAD).replace('<!--NAV-->',nav(root,cur,announce)).replace('<!--FOOT-->',foot(root))
