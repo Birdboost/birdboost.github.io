@@ -686,10 +686,80 @@ function editProduct(p) {
 const APP_PILL = { new: '<span class="pill warn">New</span>', shortlisted: '<span class="pill blue">Shortlisted</span>', approved: '<span class="pill g">Approved</span>', declined: '<span class="pill">Declined</span>' };
 let appFilter = "new";
 const ANSWER_LABELS = { why: "Why Birdboost", commitment: "Time they can give", size: "Size", parent_name: "Parent or guardian", parent_phone: "Parent's number", parent_ok: "Parent agrees", description: "About them", source: "Heard about us", ref: "Referred by", spot_picked: "Picked spot" };
+// ---------- Bring in applications that only arrived by email ----------
+// Paste one or more Formspree emails (or Formspree's CSV export) and they're
+// added to the list like any other application.
+const APP_KEYS = { name: "name", "full name": "name", age: "age", city: "city", whatsapp: "whatsapp", "whatsapp number": "whatsapp", "your whatsapp number": "whatsapp", phone: "whatsapp",
+  email: "email", "_replyto": "email", handles: "handles", size: "size", why: "why", "why birdboost": "why", commitment: "commitment", parent_name: "parent_name", "parent or guardian": "parent_name",
+  parent_phone: "parent_phone", parent_ok: "parent_ok", description: "description", source: "source", ref: "ref", spot_picked: "spot_picked", campaign: "campaign", latest_source: "latest_source",
+  referrer: "referrer", device: "device", visits: "visits", first_visit: "first_visit", viewport: "viewport", "_subject": "_skip", "_gotcha": "_skip", "submitted": "_date", "submitted at": "_date", "created_at": "_date", "date": "_date" };
+function csvRows(t) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < t.length; i++) { const c = t[i];
+    if (q) { if (c === '"' && t[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; } else if (c === "\n" || c === "\r") { if (c === "\r" && t[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; } else cell += c; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+function parseApplications(text) {
+  text = String(text || "").replace(/ /g, " ");
+  const first = text.trim().split(/\r?\n/)[0] || "";
+  const out = [];
+  if (/,/.test(first) && /\bname\b/i.test(first) && /email/i.test(first)) { // CSV export
+    const [head, ...rows] = csvRows(text.trim()), keys = head.map((h) => APP_KEYS[h.trim().toLowerCase()] || null);
+    rows.forEach((r) => { const o = {}; r.forEach((v, i) => { if (keys[i] && keys[i] !== "_skip" && v.trim()) o[keys[i]] = v.trim(); }); if (o.name) out.push(o); });
+    return out;
+  }
+  let cur = null, key = null;
+  const push = () => { if (cur && cur.name) out.push(cur); };
+  text.split(/\r?\n/).forEach((line) => {
+    // Formspree ends each email with "Submitted 09:41 PM - 03 December 2026".
+    const sub = line.match(/^\s*Submitted\s+(\d{1,2}:\d{2}\s*[AP]M)\s*-\s*(.+)$/i);
+    if (sub) { if (cur) cur._date = sub[2].trim() + " " + sub[1].trim(); key = null; return; }
+    if (/^\s*Mark as spam/i.test(line)) { key = null; return; }
+    const m = line.match(/^\s*\*{0,2}([A-Za-z_][A-Za-z_ ]{0,24}?)\*{0,2}\s*:\s*(.*)$/), k = m && APP_KEYS[m[1].trim().toLowerCase()];
+    if (k) {
+      if (k === "name" && cur && cur.name) { push(); cur = null; }
+      cur = cur || {}; key = k; if (k !== "_skip" && m[2].trim()) cur[k] = (cur[k] ? cur[k] + " " : "") + m[2].trim();
+    } else if (cur && key && key !== "_skip" && line.trim() && !/^(-{3,}|_{3,}|=+)$/.test(line.trim())) {
+      if (/formspree|unsubscribe|^sent from|^on .+ wrote:$/i.test(line)) { key = null; return; }
+      cur[key] = (cur[key] ? cur[key] + "\n" : "") + line.trim();
+    }
+  });
+  push();
+  return out;
+}
+function importApps() {
+  openDlg("Add applications from email", `<p class="small">Open an application email (subject “New Flock application”), select all of its text, copy it and paste it below. You can paste several emails one after another. If you exported a CSV file from Formspree, you can paste that too.</p>
+    <textarea id="impt" rows="10" style="width:100%" placeholder="Paste the email here"></textarea>
+    <div id="impprev" class="small" style="margin:10px 0" role="status"></div>
+    <button class="btn g" id="impgo" disabled>Add to Applications</button>`);
+  const ta = document.getElementById("impt"), prev = document.getElementById("impprev"), go = document.getElementById("impgo");
+  const known = new Set(D.applications.flatMap((a) => [a.email && a.email.toLowerCase(), a.phone && String(a.phone).replace(/\D/g, "").slice(-9)]).filter(Boolean));
+  let list = [];
+  const check = () => {
+    list = parseApplications(ta.value).map((o) => ({ ...o, dup: (o.email && known.has(o.email.toLowerCase())) || (o.whatsapp && known.has(String(o.whatsapp).replace(/\D/g, "").slice(-9))) }));
+    const fresh = list.filter((o) => !o.dup);
+    prev.innerHTML = !ta.value.trim() ? "" : !list.length ? `<span style="color:var(--bad)">I can't find an application in that text. Make sure you copied the whole email, including the line that starts with “name:”.</span>`
+      : `Found ${list.length}: ${list.map((o) => `<b>${esc(o.name)}</b>${o.dup ? " (already in the list, will be skipped)" : ""}`).join(", ")}`;
+    go.disabled = !fresh.length; go.textContent = fresh.length ? `Add ${fresh.length} to Applications` : "Add to Applications";
+  };
+  ta.oninput = check;
+  go.onclick = () => busy(go, async () => {
+    const rows = list.filter((o) => !o.dup).map((o) => { const { name, age, city, whatsapp, email, handles, _date, dup, ...rest } = o;
+      const when = _date && !isNaN(Date.parse(_date)) ? new Date(_date).toISOString() : new Date().toISOString();
+      return { full_name: name.slice(0, 120), age: age || null, city: city || null, phone: whatsapp || null, email: email || null, handles: handles || null,
+        answers: rest, source: "Added from email", status: "new", created_at: when }; });
+    ok(await db.from("applications").insert(rows));
+    dlg.close(); appFilter = "new"; await refresh();
+  }, "Added to Applications").catch(() => {});
+  ta.focus();
+}
+
 function vApps(v) {
   const c = (s) => D.applications.filter((a) => a.status === s).length;
   const list = D.applications.filter((a) => appFilter === "all" || a.status === appFilter);
-  v.innerHTML = `<div class="bar"><h2>Applications</h2></div>
+  v.innerHTML = `<div class="bar"><h2>Applications</h2><button class="btn" id="impapps">+ Add from email</button></div>
     <p class="mute">Everyone who applies on the website lands here (you still get the email too). Approving opens “Add ambassador” with their details filled in.</p>
     <div class="row" role="group" aria-label="Show" style="margin:12px 0">${[["new", "New"], ["shortlisted", "Shortlisted"], ["approved", "Approved"], ["declined", "Declined"], ["all", "All"]].map(([k, l]) => `<button class="chip" data-af="${k}" aria-pressed="${appFilter === k}">${l}${k !== "all" && c(k) ? ` (${c(k)})` : ""}</button>`).join("")}</div>
     ${list.length ? `<div class="cards two">${list.map((a) => { const ans = a.answers || {};
@@ -704,6 +774,7 @@ function vApps(v) {
       ${a.status === "declined" ? `<button class="btn sm" data-ast="new" data-id="${a.id}">Move back to new</button>` : ""}</div></article>`; }).join("")}</div>`
     : `<div class="empty"><h3>${appFilter === "new" ? "No new applications" : "Nothing here"}</h3><p>When someone applies on the Become an ambassador page, they show up here.</p></div>`}`;
   v.querySelectorAll("[data-af]").forEach((b) => b.onclick = () => { appFilter = b.dataset.af; render(); });
+  document.getElementById("impapps").onclick = importApps;
   v.querySelectorAll("[data-ast]").forEach((b) => b.onclick = async () => { await busy(b, async () => ok(await db.from("applications").update({ status: b.dataset.ast }).eq("id", b.dataset.id)), "Updated"); refresh(); });
   v.querySelectorAll("[data-openamb]").forEach((b) => b.onclick = () => manageAmbassador(b.dataset.openamb));
   v.querySelectorAll("[data-approve]").forEach((b) => b.onclick = () => { const a = byId(D.applications, b.dataset.approve);
