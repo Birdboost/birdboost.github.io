@@ -220,7 +220,7 @@ S.load().then((list) => {
     const wearing = (Array.isArray(a) ? a : []).filter((x) => (x.fits || []).some((r) => String(r).toLowerCase() === p.id.toLowerCase()));
     if (!wearing.length) return;
     $("onamb").hidden = false;
-    $("ambs").innerHTML = wearing.map((x, i) => `<button class="person" type="button" data-i="${i}"><span class="pp">${C.safe(x.photo) ? `<img src="${esc(C.safe(x.photo))}" alt="">` : `<i>${esc(x.name.charAt(0))}</i>`}</span><span class="pn">${esc(x.name)}</span><span class="pc">${esc(x.city || "")}</span></button>`).join("");
+    $("ambs").innerHTML = wearing.map((x, i) => `<button class="person" type="button" data-i="${i}"><span class="pp">${C.media(x.photo) ? `<img src="${esc(C.media(x.photo))}" alt="">` : `<i>${esc(x.name.charAt(0))}</i>`}</span><span class="pn">${esc(x.name)}</span><span class="pc">${esc(x.city || "")}</span></button>`).join("");
     $("ambs").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) C.profile(wearing[+b.dataset.i]); };
   }).catch(() => {});
 

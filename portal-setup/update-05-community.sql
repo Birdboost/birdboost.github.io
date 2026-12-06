@@ -186,6 +186,15 @@ create policy community_admin_manage on storage.objects for all to authenticated
 -- small helpers
 create or replace function public._url(u text) returns text
 language sql immutable as $$ select case when u ~* '^https://[^\s<>"]+$' then left(u, 600) end $$;
+-- A photo or video counts only if it really is a file in this project's
+-- community/incoming storage. Stops people pointing at files hosted elsewhere.
+create or replace function public._media_ok(u text) returns boolean
+language sql stable security definer set search_path = public, storage as $$
+  select u ~ '^https://[a-z0-9]+\.supabase\.co/storage/v1/object/public/community/incoming/[A-Za-z0-9._-]+$'
+     and exists (select 1 from storage.objects o where o.bucket_id = 'community'
+                  and o.name = 'incoming/' || substring(u from '/incoming/([A-Za-z0-9._-]+)$'));
+$$;
+revoke execute on function public._media_ok(text) from public, anon, authenticated;
 create or replace function public._txt(t text, n int) returns text
 language sql immutable as $$ select nullif(left(trim(coalesce(t, '')), n), '') $$;
 
@@ -252,7 +261,7 @@ declare v_ip text := public._client_ip(); v_media text := public._url(p_media_ur
 begin
   if not coalesce(p_consent, false) then return jsonb_build_object('error', 'consent'); end if;
   if v_media is null and v_link is null then return jsonb_build_object('error', 'nothing_sent'); end if;
-  if v_media is not null and v_media !~ '/storage/v1/object/public/community/incoming/' then return jsonb_build_object('error', 'bad_media'); end if;
+  if v_media is not null and not public._media_ok(v_media) then return jsonb_build_object('error', 'bad_media'); end if;
   if (select count(*) from public.submissions where ip = v_ip and created_at > now() - interval '1 hour') >= 10 then
     return jsonb_build_object('error', 'too_many');
   end if;
@@ -323,7 +332,7 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare me public.ambassadors := public._amb(p_code); v_photo text := public._url(p_photo_url);
 begin
   if me.id is null then return jsonb_build_object('error', me.full_name); end if;
-  if v_photo is not null and v_photo !~ '/storage/v1/object/public/community/incoming/' and v_photo is distinct from me.photo_url then
+  if v_photo is not null and not public._media_ok(v_photo) and v_photo is distinct from me.photo_url then
     return jsonb_build_object('error', 'bad_media');
   end if;
   update public.ambassadors set bio = public._txt(p_bio, 400), style = public._txt(p_style, 160),
@@ -341,7 +350,7 @@ declare me public.ambassadors := public._amb(p_code); v_media text := public._ur
 begin
   if me.id is null then return jsonb_build_object('error', me.full_name); end if;
   if v_media is null and v_link is null then return jsonb_build_object('error', 'nothing_sent'); end if;
-  if v_media is not null and v_media !~ '/storage/v1/object/public/community/incoming/' then return jsonb_build_object('error', 'bad_media'); end if;
+  if v_media is not null and not public._media_ok(v_media) then return jsonb_build_object('error', 'bad_media'); end if;
   if (select count(*) from public.submissions where ambassador_id = me.id and created_at > now() - interval '1 hour') >= 30 then
     return jsonb_build_object('error', 'too_many');
   end if;

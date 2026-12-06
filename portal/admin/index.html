@@ -784,6 +784,9 @@ function vApps(v) {
 
 const SUB_TABS = [["pending", "Waiting for review"], ["approved", "On the website"], ["featured", "Featured"], ["private", "Kept private"], ["rejected", "Not used"]];
 let subFilter = "pending";
+// Only show media stored in Birdboost's own community storage; anything else is listed as a link.
+const COMM = (CFG.SUPABASE_URL || "").replace(/\/+$/, "") + "/storage/v1/object/public/community/";
+const ourMedia = (u) => typeof u === "string" && u.startsWith(COMM) && /^[A-Za-z0-9._\/-]+$/.test(u.slice(COMM.length));
 const pieceName = (ref) => { if (!ref) return ""; const p = D.products.find((x) => x.slug === ref || x.id === ref); if (p) return p.name + (p.color ? " · " + p.color : ""); return ref.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); };
 function vContent(v) {
   const c = (s) => D.submissions.filter((x) => x.status === s).length;
@@ -793,7 +796,7 @@ function vContent(v) {
     <div class="row" role="group" aria-label="Show" style="margin:12px 0">${SUB_TABS.map(([k, l]) => `<button class="chip" data-sf="${k}" aria-pressed="${subFilter === k}">${l}${c(k) ? ` (${c(k)})` : ""}</button>`).join("")}</div>
     ${list.length ? `<div class="subgrid">${list.map((s) => { const amb = s.ambassador_id && byId(D.ambassadors, s.ambassador_id), camp = s.campaign_id && byId(D.campaigns, s.campaign_id), ev = s.event_id && byId(D.events, s.event_id);
       return `<article class="sub">
-        <div class="m">${s.media_url ? (s.kind === "video" ? `<video src="${esc(s.media_url)}" controls muted playsinline preload="metadata"></video>` : `<a href="${esc(s.media_url)}" target="_blank" rel="noopener"><img src="${esc(s.media_url)}" alt="" loading="lazy"></a>`) : `<a class="lk" href="${esc(s.link || "")}" target="_blank" rel="noopener">Open the post ↗<br><span class="small">${esc((s.link || "").replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</span></a>`}</div>
+        <div class="m">${ourMedia(s.media_url) ? (s.kind === "video" ? `<video src="${esc(s.media_url)}" controls muted playsinline preload="metadata"></video>` : `<a href="${esc(s.media_url)}" target="_blank" rel="noopener"><img src="${esc(s.media_url)}" alt="" loading="lazy"></a>`) : `<a class="lk" href="${esc(s.link || "")}" target="_blank" rel="noopener">Open the post ↗<br><span class="small">${esc((s.link || "").replace(/^https?:\/\/(www\.)?/, "").slice(0, 60))}</span></a>`}</div>
         <div class="i"><b>${amb ? esc(amb.full_name) + ' <span class="pill g">Ambassador</span>' : esc(s.name || "Someone")}</b>
         ${!amb && s.contact ? `<div class="small mute">Contact: ${esc(s.contact)}</div>` : ""}
         <div class="small">${[pieceName(s.product_ref) && "Wearing " + esc(pieceName(s.product_ref)), s.place && esc(s.place), camp && "Campaign: " + esc(camp.title), ev && "Event: " + esc(ev.title)].filter(Boolean).join(" · ")}</div>
@@ -867,7 +870,7 @@ function worldCard(id) {
   if (!worldReady) return "";
   const a = byId(D.ambassadors, id), rec = D.received.filter((r) => r.ambassador_id === id), posts = D.submissions.filter((s) => s.ambassador_id === id);
   return `<div class="card" style="margin-bottom:14px"><div class="row" style="justify-content:space-between"><h3>Profile and content</h3>${a.show_publicly ? '<span class="pill g">Shown on the website</span>' : '<span class="pill">Not public</span>'}</div>
-      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${a.photo_url ? `<img src="${esc(a.photo_url)}" alt="" style="width:64px;height:64px;object-fit:cover">` : ""}<div>
+      <div class="row" style="align-items:flex-start;flex-wrap:nowrap">${ourMedia(a.photo_url) ? `<img src="${esc(a.photo_url)}" alt="" style="width:64px;height:64px;object-fit:cover">` : ""}<div>
       ${a.bio ? `<p class="small" style="margin:0">${esc(a.bio)}</p>` : `<p class="small mute" style="margin:0">They haven't written a bio yet.</p>`}${a.style ? `<p class="small mute" style="margin:4px 0 0">${esc(a.style)}</p>` : ""}</div></div>
       <p class="small">${posts.length} post${posts.length === 1 ? "" : "s"} · ${posts.filter((s) => s.status === "approved" || s.status === "featured").length} on the website · ${posts.filter((s) => s.status === "pending").length} waiting${a.show_publicly ? ` · <button class="linkish" id="hidepub">Hide from the website</button>` : ""}</p>
       <h3 style="margin-top:12px">Pieces given</h3>
