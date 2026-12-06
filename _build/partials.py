@@ -21,7 +21,7 @@ def foot(root):
   <div class="cols">
     <div><div class="big">Birdboost</div><p>Faith-driven clothing and community from Zimbabwe. Questions or collaborations? Message us on Instagram.</p>
       <a class="btn o" href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">@birdboost_impact</a></div>
-    <div><h4>Explore</h4><a href="{home}">Home</a><a href="{root}nest/">The Nest</a><a href="{root}events/">Events</a><a href="{home}#story">Our story</a></div>
+    <div><h4>Explore</h4><a href="{home}">Home</a><a href="{root}nest/">The Nest</a><a href="{root}events/">Events</a><a href="{home}#story">Our story</a><a href="{home}#early-birds">Early Birds</a></div>
     <div><h4>The Flock</h4><a href="{home}#seen">Seen in the Flock</a><a href="{root}flock/share/">Share your fit</a><a href="{root}flock/">Become an ambassador</a><a href="{root}portal/">Ambassador log in</a></div>
     <div><h4>Follow</h4><a href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@official_birdboost.inc" target="_blank" rel="noopener">TikTok</a></div>
   </div>

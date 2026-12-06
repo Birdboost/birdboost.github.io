@@ -260,3 +260,22 @@ You don't need to paste any keys or passwords anywhere.
 - **Privacy.** Only people with a working code see the preview store. A photo link copied out of the portal will still open for anyone who has it, so ask ambassadors not to share screenshots or links before a drop.
 - **Ambassadors stay logged in** on their phone until they press Log out, or until you revoke or replace their code.
 - **Times** are shown in Harare time.
+
+---
+
+## Early Birds (the customer list) and tracking links
+
+Early Birds is the free customer list. Anyone can join on the website (home page and the Nest) with their email. They get first access to drops, a personal welcome code for their first order, and a button to join the Birdboost WhatsApp Channel. It is separate from the Flock: ambassadors are not on it.
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-08-early-birds.sql`, and press **Run**. You should see **Early Birds is ready**. It's safe to run again.
+
+**Step 2: the settings.** In the admin page open **Settings**:
+- **Early Birds: WhatsApp Channel link**: paste your channel link. Leave empty to hide the button.
+- **Early Birds welcome discount (%)**: 10 to start. Leave empty for no discount.
+
+**Tracking links.** In the admin page open **Early Birds**, then **Tracking links**:
+- Each ambassador has a link like `https://birdboost.github.io/?code=THEIRCODE`. People who arrive on it are credited to that ambassador when they join Early Birds or order, even if they pay with their welcome code.
+- For ads, type a name (like `tiktok-countdown`) and press **Make link**. Sign-ups and orders from that link show the ad's name.
+- **Where they came from** counts the Early Birds and shop orders for each link.
+
+Until step 1 is done, sign-ups still arrive by email (Formspree), without a welcome code.

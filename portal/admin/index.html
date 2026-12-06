@@ -91,7 +91,8 @@ const CFG = window.BB_CONFIG || {};
 const app = document.getElementById("app"), dlg = document.getElementById("dlg");
 const TZ = "Africa/Harare";
 const PORTAL_URL = new URL("../", location.href).href;
-let db, user, tab = location.hash.slice(1) || "ambassadors";
+let db, user, tab = location.hash.slice(1) || "ambassadors", ebReady = false;
+const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboost.github.io/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
 let shopReady = false, worldReady = false;
@@ -185,6 +186,10 @@ async function loadAll() {
   const so = await db.from("shop_orders").select("*").order("created_at", { ascending: false });
   shopReady = !so.error;
   if (shopReady) { D.orders = so.data || []; if (!TABS.some(([k]) => k === "orders")) TABS.splice(4, 0, ["orders", "Shop orders"]); }
+  // Early Birds, the customer list (once update-08 has been run).
+  const eb = await db.from("early_birds").select("*").order("created_at", { ascending: false });
+  ebReady = !eb.error; D.early_birds = ebReady ? eb.data || [] : [];
+  if (ebReady && !TABS.some(([k]) => k === "earlybirds")) TABS.splice(TABS.findIndex(([k]) => k === "sales"), 0, ["earlybirds", "Early Birds"]);
   // Applications, content and campaigns (once update-05 has been run).
   const [ap, sb, cp, cpp, rc] = await Promise.all([t("applications"), t("submissions"), t("campaigns"), db.from("campaign_people").select("*"), t("received", "received_on")]);
   worldReady = !ap.error && !sb.error && !cp.error;
@@ -236,11 +241,12 @@ function attention() {
     noWhatsApp: !D.settings.whatsapp_link,
     newApps: (D.applications || []).filter((a) => a.status === "new").length,
     toReview: (D.submissions || []).filter((x) => x.status === "pending").length,
+    newEB: (D.early_birds || []).filter((e) => Date.now() - new Date(e.created_at).getTime() < 864e5).length,
   };
 }
 function render() {
   const at = attention();
-  const badge = { apps: at.newApps, content: at.toReview, events: at.applicants, merch: at.preorders, sales: at.unmatched, orders: at.newOrders };
+  const badge = { earlybirds: at.newEB, apps: at.newApps, content: at.toReview, events: at.applicants, merch: at.preorders, sales: at.unmatched, orders: at.newOrders };
   const scrollY = window.scrollY, same = render.last === tab; render.last = tab;
   app.innerHTML = `<header class="top"><div class="wrap"><a class="brand" href="#ambassadors"><span class="logo"></span>FLOCK ADMIN</a><span class="sp"></span>
     <span class="who-am-i" title="${esc(user.email)}">${esc(user.email)}</span>
@@ -258,7 +264,7 @@ function render() {
   });
   const sel = app.querySelector(".tabs [aria-selected=true]"); if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
   const v = document.getElementById("view");
-  ({ ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, sales: vSales, settings: vSettings }[tab] || vAmb)(v);
+  ({ ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, earlybirds: ebReady ? vEarlyBirds : vAmb, sales: vSales, settings: vSettings }[tab] || vAmb)(v);
   labelTables(v);
   if (same) window.scrollTo(0, scrollY); // stay in place after saving something
 }
@@ -894,7 +900,7 @@ function vOrders(v) {
   const recorded = (o) => D.sales.some((s) => (s.note || "").includes(o.ref));
   v.innerHTML = `<div class="bar"><h2>Shop orders</h2></div>
     <p class="mute">Order requests from the Nest on the website. Nothing has been paid: contact the customer (tap their number) to confirm stock, delivery and payment, then move the order along. When it's paid, press “Add to sales” so the ambassador whose code was used gets the credit.</p>
-    ${D.orders.length ? `<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Pieces</th><th>Total</th><th>Code</th><th>Status</th><th></th></tr></thead><tbody>
+    ${D.orders.length ? `<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Pieces</th><th>Total</th><th>Code</th><th>Came from</th><th>Status</th><th></th></tr></thead><tbody>
       ${D.orders.map((o) => {
         const amb = o.ambassador_id ? byId(D.ambassadors, o.ambassador_id) : null;
         const items = (o.items || []).map((i) => `${esc(i.name)}${i.color ? " (" + esc(i.color) + ")" : ""}${i.size ? ", " + esc(i.size) : ""} × ${i.qty}`).join("<br>");
@@ -904,6 +910,7 @@ function vOrders(v) {
         <td class="small">${items}</td>
         <td>${o.total != null ? esc(money(o.total, o.currency)) + (o.discount_pct ? `<div class="small mute">${esc(o.discount_pct)}% off</div>` : "") : '<span class="mute">Agree on WhatsApp</span>'}</td>
         <td>${o.store_code ? `<code>${esc(o.store_code)}</code><div class="small">${amb ? esc(amb.full_name) : '<span style="color:var(--warn)">No match</span>'}</div>` : '<span class="mute">—</span>'}</td>
+        <td class="small">${[o.welcome_code ? `🐣 Early Bird <code>${esc(o.welcome_code)}</code>` : "", o.ad ? `📣 Ad: <b>${esc(o.ad)}</b>` : ""].filter(Boolean).join("<br>") || '<span class="mute">—</span>'}</td>
         <td><select data-os="${o.id}" aria-label="Status of order ${esc(o.ref)}">${ORDER_STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${l}</option>`).join("")}</select></td>
         <td class="acts">${o.store_code && amb ? (recorded(o) ? '<span class="pill g">In sales</span>' : `<button class="btn sm" data-tosale="${o.id}">Add to sales</button>`) : ""}</td></tr>`; }).join("")}</tbody></table></div>`
     : `<div class="empty"><h3>No shop orders yet</h3><p>When a customer sends an order from the Nest, it shows up here. Make sure the pieces you sell are marked “Sell in the Nest” under Preview store.</p></div>`}`;
@@ -914,6 +921,74 @@ function vOrders(v) {
     const rows = (o.items || []).map((i) => ({ store_code: o.store_code, product_id: i.product_id || null, item: [i.name, i.color, i.size].filter(Boolean).join(" · "), quantity: i.qty || 1,
       amount: i.price == null ? null : Math.round(i.price * (i.qty || 1) * (1 - (o.discount_pct || 0) / 100) * 100) / 100, currency: o.currency || "USD", customer: o.name, sold_on: todayHarare(), note: "Shop order " + o.ref }));
     await busy(b, async () => ok(await db.from("sales").insert(rows)), "Added to sales"); refresh(); });
+}
+
+// ================= EARLY BIRDS (the customer list) =================
+// Separate from the Flock: anyone can join on the website, with no limit.
+let ebFilter = "";
+function vEarlyBirds(v) {
+  const L = D.early_birds, week = L.filter((e) => Date.now() - new Date(e.created_at).getTime() < 7 * 864e5).length;
+  const used = L.filter((e) => e.welcome_used_at).length, viaAmb = L.filter((e) => e.ambassador_id).length;
+  const ambName = (id) => byId(D.ambassadors, id)?.full_name || "Ambassador";
+  // where they came from: ambassadors and ads, with sign-ups and orders for each
+  const src = {};
+  const bump = (k, label, f) => { (src[k] = src[k] || { label, eb: 0, orders: 0 })[f]++; };
+  L.forEach((e) => { if (e.ambassador_id) bump("a" + e.ambassador_id, "👤 " + ambName(e.ambassador_id), "eb"); if (e.ad) bump("d" + e.ad, "📣 Ad: " + e.ad, "eb"); });
+  D.orders.filter((o) => o.status !== "cancelled").forEach((o) => { if (o.ambassador_id) bump("a" + o.ambassador_id, "👤 " + ambName(o.ambassador_id), "orders"); if (o.ad) bump("d" + o.ad, "📣 Ad: " + o.ad, "orders"); });
+  const board = Object.values(src).sort((x, y) => (y.eb + y.orders) - (x.eb + x.orders));
+  const q = ebFilter.toLowerCase(), shown = q ? L.filter((e) => [e.email, e.first_name, e.ad, e.store_code, e.welcome_code].some((x) => String(x || "").toLowerCase().includes(q))) : L;
+  const link = (u) => `<div class="row" style="gap:8px;flex-wrap:nowrap"><code style="overflow-wrap:anywhere">${esc(u)}</code><button class="btn sm" data-copy="${esc(u)}">Copy</button></div>`;
+  const active = D.ambassadors.filter((a) => a.is_active !== false);
+  v.innerHTML = `<div class="bar"><h2>Early Birds</h2><div class="row"><button class="btn sm" id="ebmails"${L.length ? "" : " disabled"}>Copy all emails</button><button class="btn sm" id="ebcsv"${L.length ? "" : " disabled"}>Download CSV</button></div></div>
+    <p class="mute">Your customer list. Anyone can join on the website (home page and the Nest) with their email. They get first access to drops and a personal welcome code for their first order. This is separate from the Flock: ambassadors are not on this list.</p>
+    ${!D.settings.whatsapp_channel_link ? `<div class="attn"><button data-go="settings"><b>!</b><span>Add your WhatsApp Channel link so the “Join the WhatsApp Channel” button shows on the website</span></button></div>` : ""}
+    <div class="kpis"><div class="kpi"><b>${L.length}</b><span>Early Birds</span></div><div class="kpi"><b>${week}</b><span>joined this week</span></div>
+      <div class="kpi"><b>${used}</b><span>welcome codes used</span></div><div class="kpi"><b>${viaAmb}</b><span>brought by ambassadors</span></div></div>
+
+    <h3>Where they came from</h3>
+    ${board.length ? `<div class="tablewrap" style="margin-bottom:22px"><table><thead><tr><th>Link</th><th>Early Birds</th><th>Shop orders</th></tr></thead><tbody>
+      ${board.map((r) => `<tr><td class="lead"><b>${esc(r.label)}</b></td><td>${r.eb}</td><td>${r.orders}</td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty" style="margin-bottom:22px"><p>When people arrive on an ambassador's link or an ad link and join or order, it's counted here.</p></div>`}
+
+    <details class="card" style="margin-bottom:22px"><summary style="cursor:pointer;font-weight:700">Tracking links: one for each ambassador and each ad</summary>
+      <p class="small">Anyone who arrives on one of these links and joins Early Birds or places an order is counted for that link. Ambassadors' links also fill in their code in the Nest.</p>
+      <h4 style="margin:16px 0 8px">Ambassadors</h4>
+      ${active.length ? `<div class="who">${active.map((a) => `<div><span><b>${esc(a.full_name)}</b></span>${link(SITE_URL + "?code=" + encodeURIComponent(a.store_code))}</div>`).join("")}</div>` : '<p class="small mute">Add ambassadors first.</p>'}
+      <h4 style="margin:18px 0 8px">Ads and posts</h4>
+      <p class="small mute">Type a short name for the ad (letters, numbers and dashes), for example <code>tiktok-countdown</code> or <code>ig-brand-film</code>. Use a different name for each ad so you can compare them.</p>
+      <form id="adf" class="row" style="gap:8px"><input name="ad" placeholder="tiktok-countdown" style="flex:1;min-width:180px" autocapitalize="none"><button class="btn">Make link</button></form>
+      <div id="adout" style="margin-top:10px"></div>
+    </details>
+
+    <div class="bar" style="margin-top:6px"><h3 style="margin:0">Everyone (${L.length})</h3><input id="ebq" type="search" placeholder="Search" value="${esc(ebFilter)}" style="max-width:220px" aria-label="Search Early Birds"></div>
+    ${shown.length ? `<div class="tablewrap"><table><thead><tr><th>Early Bird</th><th>Came from</th><th>Welcome code</th><th>Joined</th><th></th></tr></thead><tbody>
+      ${shown.map((e) => `<tr><td class="lead"><b>${esc(e.first_name || "")}</b>${e.first_name ? "<br>" : ""}<a href="mailto:${esc(e.email)}">${esc(e.email)}</a></td>
+        <td class="small">${[e.ambassador_id ? "👤 " + esc(ambName(e.ambassador_id)) : "", e.ad ? "📣 " + esc(e.ad) : ""].filter(Boolean).join("<br>") || '<span class="mute">Website</span>'}${e.page ? `<div class="mute">on ${esc(e.page === "home" ? "home page" : e.page === "nest" ? "the Nest" : e.page)}</div>` : ""}</td>
+        <td><code>${esc(e.welcome_code)}</code><div class="small">${e.welcome_used_at ? `<span class="pill g">Used</span> ${esc(e.welcome_order || "")}` : '<span class="mute">Not used yet</span>'}</div></td>
+        <td class="small">${fmt(e.created_at)}</td>
+        <td class="acts"><button class="btn bad sm" data-ebdel="${e.id}" aria-label="Remove ${esc(e.email)}">Remove</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="empty"><h3>${q ? "No match" : "No Early Birds yet"}</h3><p>${q ? "Try another search." : "When someone joins on the website, they show up here. Share the website link in your posts and bio."}</p></div>`}`;
+  v.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
+  const copy = (t, msg = "Copied") => navigator.clipboard.writeText(t).then(() => toast(msg)).catch(() => prompt("Copy this:", t));
+  v.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(b.dataset.copy, "Link copied"));
+  document.getElementById("adf").onsubmit = (e) => { e.preventDefault();
+    const n = e.target.ad.value.trim().toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9_-]/g, "").slice(0, 60);
+    const out = document.getElementById("adout");
+    if (!n) { out.innerHTML = '<p class="small" style="color:var(--warn)">Type a name first.</p>'; return; }
+    out.innerHTML = link(SITE_URL + "?ad=" + n) + `<p class="small mute" style="margin-top:6px">Put this link in the ad or post. To send people straight to the shop, use <code>${esc(SITE_URL)}nest/?ad=${esc(n)}</code></p>`;
+    out.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(b.dataset.copy, "Link copied")); };
+  const qi = document.getElementById("ebq");
+  qi.oninput = () => { ebFilter = qi.value; const pos = qi.selectionStart; render(); const n = document.getElementById("ebq"); n.focus(); n.setSelectionRange(pos, pos); };
+  const eb = document.getElementById("ebmails"); if (eb) eb.onclick = () => copy(L.map((e) => e.email).join(", "), `${L.length} emails copied. Paste them into the “Bcc” box of an email.`);
+  document.getElementById("ebcsv").onclick = () => {
+    const rows = [["email", "first_name", "joined", "ambassador", "ad", "page", "welcome_code", "welcome_used", "order"],
+      ...L.map((e) => [e.email, e.first_name, e.created_at, e.ambassador_id ? ambName(e.ambassador_id) : "", e.ad, e.page, e.welcome_code, e.welcome_used_at ? "yes" : "no", e.welcome_order])];
+    const csv = rows.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-early-birds-${todayHarare()}.csv`; a.click();
+  };
+  v.querySelectorAll("[data-ebdel]").forEach((b) => b.onclick = async () => { const e = byId(L, b.dataset.ebdel);
+    if (!confirm(`Remove ${e.email} from Early Birds?`)) return;
+    await busy(b, async () => ok(await db.from("early_birds").delete().eq("id", e.id)), "Removed"); refresh(); });
 }
 
 // ================= SALES =================
@@ -1059,6 +1134,8 @@ function vSettings(v) {
       <label style="grid-column:1/-1">Welcome message on the ambassador home page<textarea name="welcome_message">${esc(S.welcome_message || "")}</textarea></label>
       <label>Instagram handle<input name="instagram" value="${esc(S.instagram || "")}"></label>
       <label>TikTok handle<input name="tiktok" value="${esc(S.tiktok || "")}"></label>
+      ${ebReady ? `<label style="grid-column:1/-1">Early Birds: WhatsApp Channel link<input name="whatsapp_channel_link" type="url" value="${esc(S.whatsapp_channel_link || "")}" placeholder="https://whatsapp.com/channel/..."><span class="hint">The “Join the WhatsApp Channel” button on the website. In WhatsApp: Updates tab, open your channel, tap its name, then “Share” or “Copy link”. Leave empty to hide the button.</span></label>
+      <label>Early Birds welcome discount (%)<input name="early_bird_percent" type="number" min="0" max="90" step="1" value="${esc(S.early_bird_percent || "")}"><span class="hint">Off the first order, with the personal code each Early Bird gets when they join. Leave empty for no discount.</span></label>` : ""}
       ${shopReady ? `<label>Discount for customers using an ambassador code (%)<input name="shop_discount_percent" type="number" min="0" max="90" step="1" value="${esc(S.shop_discount_percent || "")}"><span class="hint">Shown in the Nest at checkout. Leave empty to agree the discount on WhatsApp.</span></label>
       <label>Ambassador commission per piece sold<input name="commission_per_piece" type="number" min="0" step="0.01" value="${esc(S.commission_per_piece || "")}"><span class="hint">Shown on each ambassador's dashboard, worked out from the sales you record. Leave empty to hide it.</span></label>` : ""}</div>
       <button class="btn g">Save settings</button></form>
@@ -1070,7 +1147,7 @@ function vSettings(v) {
       <div class="who">${D.admins.map((a) => `<div><span>${esc(a.email)}</span>${a.email.toLowerCase() === user.email.toLowerCase() ? '<span class="mute">You</span>' : `<button class="btn bad sm" data-rm="${esc(a.email)}">Remove</button>`}</div>`).join("")}</div>
       <form id="af" class="row" style="margin-top:12px"><input name="email" type="email" placeholder="email@example.com" required style="flex:1;min-width:200px"><button class="btn">Add admin</button></form></div>`;
   document.getElementById("sf").onsubmit = async (e) => { e.preventDefault(); const f = e.target;
-    const rows = ["whatsapp_link", "welcome_message", "instagram", "tiktok", ...(shopReady ? ["shop_discount_percent", "commission_per_piece"] : [])].map((k) => ({ key: k, value: f.elements[k].value.trim() || null }));
+    const rows = ["whatsapp_link", "welcome_message", "instagram", "tiktok", ...(shopReady ? ["shop_discount_percent", "commission_per_piece"] : []), ...(ebReady ? ["whatsapp_channel_link", "early_bird_percent"] : [])].map((k) => ({ key: k, value: f.elements[k].value.trim() || null }));
     await busy(f.querySelector("button"), async () => ok(await db.from("settings").upsert(rows)), "Settings saved"); refresh(); };
   document.getElementById("af").onsubmit = async (e) => { e.preventDefault();
     await busy(e.target.querySelector("button"), async () => ok(await db.from("admins").insert({ email: e.target.email.value.trim().toLowerCase() })), "Admin added"); refresh(); };

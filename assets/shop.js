@@ -202,7 +202,8 @@
   function codeMsg() {
     const c = codeNow(); if (!c) return "";
     if (codeInfo && codeInfo.code === c) {
-      if (!codeInfo.ok) return "We couldn't find that code. Check it, or leave it empty.";
+      if (!codeInfo.ok) return codeInfo.used ? "This Early Birds welcome code has already been used on an order." : "We couldn't find that code. Check it, or leave it empty.";
+      if (codeInfo.early_bird) return `Early Birds welcome code. ${codeInfo.percent ? codeInfo.percent + "% off your first order." : ""}`;
       return `${codeInfo.name ? "Code from " + esc(codeInfo.name) + ", a Birdboost ambassador. " : "Code applied. "}${codeInfo.percent ? codeInfo.percent + "% off." : ""}`;
     }
     return `Code ${esc(c)} added to your order.`;
@@ -212,12 +213,12 @@
     if (!c) { store.set("bb-code", null); codeInfo = null; return paint(); }
     store.set("bb-code", { code: c, t: Date.now() });
     codeInfo = null;
-    if (hasDB) { try { const d = await rpc("shop_check_code", { p_code: c }); if (d && typeof d === "object") codeInfo = { code: c, ok: !!d.ok, name: d.name, percent: d.percent }; } catch (e) {} }
+    if (hasDB) { try { const d = await rpc("shop_check_code", { p_code: c }); if (d && typeof d === "object") codeInfo = { code: c, ok: !!d.ok, name: d.name, percent: d.percent, early_bird: !!d.early_bird, used: !!d.used }; } catch (e) {} }
     paint();
   }
   function paint() {
     const items = cart.items(), body = $("cbody"), foot = $("cfoot");
-    if (view === "done") return;
+    if (view === "done" || !body) return; // the drawer isn't open yet
     if (!items.length) {
       body.innerHTML = `<div class="empty-o"><p>Nothing in your order yet.</p><a class="btn o" href="${root}nest/">Browse the Nest</a></div>`;
       foot.innerHTML = ""; return;
@@ -281,12 +282,17 @@
     const btn = $("place"); btn.disabled = true; btn.textContent = "Placing your order...";
     err.textContent = "";
     let ref = "", saved = false, why = hasDB ? "" : "database not connected";
+    const ad = window.BB.ad ? window.BB.ad() : "";
     if (hasDB) {
       try {
-        const d = await rpc("shop_order", { p_name: buyer.name, p_phone: buyer.phone, p_email: buyer.email || null, p_city: buyer.city, p_delivery: delivery,
+        const args = { p_name: buyer.name, p_phone: buyer.phone, p_email: buyer.email || null, p_city: buyer.city, p_delivery: delivery,
           p_address: buyer.address || null, p_note: v("note") || null, p_code: code || null,
           p_items: items.map((i) => i.uuid || isUUID(i.id) ? { product_id: i.uuid || i.id, size: i.size || null, qty: i.qty }
-            : { item: i.id, name: i.name, color: i.color || null, size: i.size || null, qty: i.qty, price: i.price, currency: i.currency }) });
+            : { item: i.id, name: i.name, color: i.color || null, size: i.size || null, qty: i.qty, price: i.price, currency: i.currency }) };
+        // The ad that brought them, if any. If the database hasn't had update 8 yet, send the order without it.
+        let d;
+        if (ad) { try { d = await rpc("shop_order", { ...args, p_ad: ad }); } catch (x) { d = null; } }
+        if (!d || !d.ref) d = await rpc("shop_order", args);
         if (d && d.ref) { ref = d.ref; saved = true; } else why = (d && d.error) || "no reference returned";
       } catch (x) { why = String((x && x.message) || x).slice(0, 200); console.warn("Order not saved in the admin page:", why); }
     }
@@ -301,7 +307,8 @@
     if (buyer.address) fd.append("address", buyer.address);
     fd.append("items", lines.join("\n"));
     fd.append("total", t.priced ? money(t.total, t.cur) + (t.pct ? ` (${t.pct}% off with code)` : "") : "To confirm");
-    if (code) fd.append("ambassador_code", code);
+    if (code) fd.append(/^EB[A-Z0-9]{6}$/.test(code) ? "early_birds_code" : "ambassador_code", code);
+    if (ad) fd.append("ad", ad);
     if (v("note")) fd.append("note", v("note"));
     fd.append("saved_in_admin", saved ? "yes" : "no, only in this email" + (why ? " (" + why + ")" : ""));
     let mailed = false;

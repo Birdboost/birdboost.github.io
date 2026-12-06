@@ -15,6 +15,10 @@
   const q = new URLSearchParams(location.search);
   const incoming = (q.get("code") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 40);
   if (incoming) store.set("bb-code", { code: incoming.toUpperCase(), t: Date.now() });
+  /* An ad link (?ad=tiktok-countdown): remember which ad brought them, for 30 days. */
+  const adIn = (q.get("ad") || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60).toLowerCase();
+  if (adIn) store.set("bb-ad", { ad: adIn, t: Date.now() });
+  const adNow = () => { const a = store.get("bb-ad", null); return a && a.ad && Date.now() - (a.t || 0) < 30 * 864e5 ? a.ad : ""; };
 
   /* Cart, shared by the nav badge and the Nest. */
   const cart = {
@@ -166,5 +170,5 @@
   document.querySelectorAll("[data-progress]").forEach(watchProgress);
   addEventListener("scroll", tickP, { passive: true }); addEventListener("resize", tickP);
 
-  window.BB = { root, esc, store, cart, me: () => me, watchProgress, RM };
+  window.BB = { root, esc, store, cart, me: () => me, watchProgress, RM, ad: adNow };
 })();

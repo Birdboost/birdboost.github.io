@@ -350,6 +350,7 @@ function flockCard() {
   const rate = parseFloat(data.settings.commission_per_piece);
   const cards = [
     ...(data.flock ? [[data.flock.orders, "shop orders with your code"]] : []),
+    ...(data.flock && data.flock.early_birds != null ? [[data.flock.early_birds, "Early Birds from your link"]] : []),
     ...(rate > 0 ? [[new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(n * rate), "commission earned"]] : []),
   ];
   return `<div class="flockcard">
