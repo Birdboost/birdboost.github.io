@@ -114,6 +114,7 @@ h1,h2,h3{margin:0;font-weight:400}
 .foot a:hover{color:var(--ink)}
 .foot .big{font:400 clamp(30px,4vw,44px)/1 var(--display);color:var(--ink);text-transform:uppercase;margin-bottom:10px}
 .foot .fine{margin-top:40px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--dim);font-size:13px}
+.foot .legal-links{display:flex;gap:18px;flex-wrap:wrap}.foot .legal-links a{display:inline-flex;min-height:36px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
 @media(max-width:760px){.foot .cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.foot .cols>div:first-child{grid-column:1/-1}}
 
 /* ---------- page arrival and departure ---------- */

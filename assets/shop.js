@@ -248,6 +248,7 @@
         <label>City or town<input name="city" required autocomplete="address-level2" value="${esc(s.city || "")}"></label>
         <label id="addrl">Area or address <small>for delivery</small><input name="address" autocomplete="street-address" value="${esc(s.address || "")}"></label>
         <label>Anything we should know? <small>optional</small><textarea name="note" rows="2"></textarea></label>
+        <label class="agree" for="coagree"><input type="checkbox" id="coagree" name="agree" value="yes"><span>I agree to the <a href="${esc(window.BB.root)}terms/" target="_blank">Terms &amp; Conditions</a>, including that there are no returns and a defect must be reported within 24 hours of receiving my order, and I've read the <a href="${esc(window.BB.root)}privacy/" target="_blank">Privacy Policy</a>.</span></label>
         <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" style="display:none" aria-hidden="true">
         <p class="err" id="coerr" role="alert"></p>
       </form>`;
@@ -276,6 +277,9 @@
       [...new Set(miss)].forEach((k) => f.elements[k].setAttribute("aria-invalid", "true")); f.elements[miss[0]].focus();
       err.textContent = "Please add " + [...new Set(miss)].map((k) => names[k]).join(", ") + "."; return;
     }
+    const ok = f.elements.agree;
+    if (!ok.checked) { ok.closest(".agree").classList.add("bad"); ok.focus(); err.textContent = "Please tick the box to agree to the Terms & Conditions and Privacy Policy."; return; }
+    ok.closest(".agree").classList.remove("bad");
     const buyer = { name: v("name"), phone: v("phone"), email: v("email"), city: v("city"), address: delivery === "Delivery" ? v("address") : "", delivery };
     store.set("bb-buyer", buyer);
     const items = cart.items(), t = totals(items), code = codeNow();
@@ -300,7 +304,7 @@
     const lines = items.map((i) => `${i.name}${i.color ? " (" + i.color + ")" : ""}${i.size ? ", size " + i.size : ""} x ${i.qty}${i.price != null ? " = " + money(i.price * i.qty, i.currency) : ""}`);
     const fd = new FormData();
     fd.append("_subject", `New Birdboost order ${ref}: ${buyer.name} (${buyer.city})`);
-    fd.append("form", "Shop order"); fd.append("order_ref", ref);
+    fd.append("form", "Shop order"); fd.append("order_ref", ref); fd.append("agreed_to_terms", "yes");
     fd.append("name", buyer.name); fd.append("phone", buyer.phone);
     if (buyer.email) { fd.append("email", buyer.email); fd.append("_replyto", buyer.email); }
     fd.append("delivery", delivery); fd.append("city", buyer.city);
