@@ -269,7 +269,9 @@ returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_ip text := public._client_ip();
 begin
   if coalesce(trim(p->>'name'), '') = '' then return jsonb_build_object('error', 'missing_name'); end if;
-  if (select count(*) from public.applications where ip = v_ip and created_at > now() - interval '1 hour') >= 5 then
+  -- Spam guard: 20 an hour from one connection. Skipped when the connection
+  -- can't be told apart ('unknown'), so real applicants are never blocked.
+  if v_ip <> 'unknown' and (select count(*) from public.applications where ip = v_ip and created_at > now() - interval '1 hour') >= 20 then
     return jsonb_build_object('error', 'too_many');
   end if;
   insert into public.applications (full_name, age, city, phone, email, handles, answers, source, ip)
