@@ -85,6 +85,7 @@ td .btn{margin:2px 0}
 
 <script src="../config.js"></script>
 <script src="../viewer3d.js"></script>
+<script src="../../assets/catalog.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 const CFG = window.BB_CONFIG || {};
@@ -791,11 +792,50 @@ function vApps(v) {
 const SUB_TABS = [["pending", "Waiting for review"], ["approved", "On the website"], ["featured", "Featured"], ["private", "Kept private"], ["rejected", "Not used"]];
 let subFilter = "pending";
 const pieceName = (ref) => { if (!ref) return ""; const p = D.products.find((x) => x.slug === ref || x.id === ref); if (p) return p.name + (p.color ? " · " + p.color : ""); return ref.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()); };
+// ---------- Add content yourself (photos from shoots, events, reposts) ----------
+function addContent() {
+  const pieces = [], seen = new Set();
+  (window.BB_CATALOG || []).forEach((p) => { if (!seen.has(p.id)) { seen.add(p.id); pieces.push([p.id, p.style + (p.color ? " · " + p.color : "")]); } });
+  D.products.forEach((p) => { const k = p.slug || p.id; if (!seen.has(k)) { seen.add(k); pieces.push([k, p.name + (p.color ? " · " + p.color : "")]); } });
+  const opt = (list) => list.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join("");
+  openDlg("Add content", `<form id="cf"><div class="grid2">
+    <label style="grid-column:1/-1">Photo or video *<input type="file" name="file" accept="image/*,video/*"><span class="hint">Only photos and videos show on the website. A link on its own is kept here for your records.</span></label>
+    <label style="grid-column:1/-1">Link to the Instagram or TikTok post (optional)<input name="link" type="url" placeholder="https://www.instagram.com/p/..."></label>
+    <label>Who's in it<select name="who"><option value="">Birdboost (no one named)</option><optgroup label="Ambassadors">${opt(D.ambassadors.map((a) => [a.id, a.full_name]))}</optgroup><option value="other">Someone else…</option></select></label>
+    <label id="nmw" style="display:none">Their name or @handle<input name="name" maxlength="60" placeholder="e.g. @chipo.m"></label>
+    <label style="grid-column:1/-1">Caption (optional)<textarea name="caption" maxlength="400" rows="2"></textarea></label>
+    <label>Piece they're wearing<select name="product_ref"><option value="">Not sure / none</option>${opt(pieces)}</select></label>
+    <label>Where (optional)<input name="place" maxlength="80" placeholder="e.g. Harare Gardens"></label>
+    <label>Event (optional)<select name="event_id"><option value="">None</option>${opt(D.events.map((e) => [e.id, e.title]))}</select></label>
+    <label>Campaign (optional)<select name="campaign_id"><option value="">None</option>${opt((D.campaigns || []).map((c) => [c.id, c.title]))}</select></label>
+    <label style="grid-column:1/-1">Show it<select name="status"><option value="approved">On the website</option><option value="featured">Featured (shown first)</option><option value="private">Keep private (not shown)</option></select></label>
+    </div><p class="small mute" id="cfs" role="status"></p><button class="btn g">Add content</button></form>`);
+  const f = document.getElementById("cf");
+  f.who.onchange = () => { document.getElementById("nmw").style.display = f.who.value === "other" ? "" : "none"; };
+  f.file.onchange = () => { document.getElementById("cfs").textContent = ""; };
+  f.onsubmit = (e) => { e.preventDefault();
+    const file = f.file.files[0], link = f.link.value.trim(), st = document.getElementById("cfs");
+    if (!file && !link) { st.textContent = "Choose a photo or video (or add a link)."; return; }
+    if (file && !/^(image|video)\//.test(file.type)) { st.textContent = "That file isn't a photo or video."; return; }
+    if (file && file.size > 50 * 1024 * 1024) { st.textContent = "That file is over 50 MB. Try a shorter video."; return; }
+    if (link && !/^https?:\/\//i.test(link)) { st.textContent = "The link should start with https://"; return; }
+    busy(f.querySelector("button.g"), async () => {
+      let media = null;
+      if (file) { st.textContent = "Uploading…"; media = await upload(file); }
+      const who = f.who.value, amb = who && who !== "other" ? who : null;
+      ok(await db.from("submissions").insert({ ambassador_id: amb, name: who === "other" ? (f.name.value.trim() || null) : who ? null : "Birdboost",
+        kind: file ? (file.type.startsWith("video/") ? "video" : "photo") : "link", media_url: media, link: link || null,
+        caption: f.caption.value.trim() || null, place: f.place.value.trim() || null, product_ref: f.product_ref.value || null,
+        event_id: f.event_id.value || null, campaign_id: f.campaign_id.value || null, status: f.status.value, consent: true, reviewed_at: new Date().toISOString() }));
+      dlg.close(); subFilter = f.status.value; await refresh();
+    }, f.status.value === "private" ? "Added and kept private" : "Added. It's on the website now.").catch(() => { st.textContent = ""; });
+  };
+}
 function vContent(v) {
   const c = (s) => D.submissions.filter((x) => x.status === s).length;
   const list = D.submissions.filter((x) => x.status === subFilter);
-  v.innerHTML = `<div class="bar"><h2>Content</h2></div>
-    <p class="mute">Photos, videos and links from ambassadors and customers. Nothing shows on the website until you approve it. “Featured” shows first.</p>
+  v.innerHTML = `<div class="bar"><h2>Content</h2><button class="btn g" id="addcontent">+ Add content</button></div>
+    <p class="mute">Photos, videos and links from ambassadors and customers, and anything you add yourself with “+ Add content”. Nothing from others shows on the website until you approve it. “Featured” shows first.</p>
     <div class="row" role="group" aria-label="Show" style="margin:12px 0">${SUB_TABS.map(([k, l]) => `<button class="chip" data-sf="${k}" aria-pressed="${subFilter === k}">${l}${c(k) ? ` (${c(k)})` : ""}</button>`).join("")}</div>
     ${list.length ? `<div class="subgrid">${list.map((s) => { const amb = s.ambassador_id && byId(D.ambassadors, s.ambassador_id), camp = s.campaign_id && byId(D.campaigns, s.campaign_id), ev = s.event_id && byId(D.events, s.event_id);
       return `<article class="sub">
@@ -810,6 +850,7 @@ function vContent(v) {
           .map(([k, l, cl]) => `<button class="btn sm ${cl}" data-sst="${k}" data-id="${s.id}">${l}</button>`).join("")}</div></div></article>`; }).join("")}</div>`
     : `<div class="empty"><h3>${subFilter === "pending" ? "Nothing waiting" : "Nothing here yet"}</h3><p>${subFilter === "pending" ? "New posts from ambassadors (Post tab in their portal) and from customers (Share your fit on the website) arrive here." : "Posts you move here will show in this list."}</p></div>`}`;
   v.querySelectorAll("[data-sf]").forEach((b) => b.onclick = () => { subFilter = b.dataset.sf; render(); });
+  document.getElementById("addcontent").onclick = addContent;
   v.querySelectorAll("[data-sst]").forEach((b) => b.onclick = async () => {
     await busy(b, async () => ok(await db.from("submissions").update({ status: b.dataset.sst, reviewed_at: new Date().toISOString() }).eq("id", b.dataset.id)),
       { approved: "Approved. It's on the website now.", featured: "Featured", private: "Kept private", rejected: "Marked as not used" }[b.dataset.sst]); refresh(); });
