@@ -52,7 +52,7 @@ nav.bottom button[aria-selected=true]{color:var(--g2)}
 nav.bottom button{position:relative}
 nav.bottom .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:#1a1405;font-size:11px;font-weight:800;display:grid;place-items:center}
 .toptabs{display:none}
-@media (min-width:821px){
+@media (min-width:981px){
   nav.bottom{display:none}
   .toptabs{display:flex;gap:4px}
   .toptabs button{background:none;border:0;color:var(--mute);font:700 15px Inter,sans-serif;padding:9px 14px;border-radius:999px;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
@@ -164,6 +164,87 @@ nav.bottom .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;he
 .recv div:first-child{border-top:0}
 nav.bottom .post{color:var(--ink)}
 nav.bottom .post svg{background:var(--g);color:#06140a;width:40px;height:30px;padding:4px 9px;margin-top:-2px}
+/* ===== layout: menu on the left on computers, bottom bar on phones ===== */
+.shell{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh;background:linear-gradient(90deg,#0e0f0e 247px,var(--line) 247px,var(--line) 248px,transparent 248px)}
+.side{position:sticky;top:0;height:100vh;overflow-y:auto;padding:18px 14px 16px;display:flex;flex-direction:column;gap:14px}
+.side .brand{padding:2px 6px 4px;font-size:17px;letter-spacing:.04em}
+.side .brand .logo{width:32px;height:34px}
+.side .brand em,.topbar .brand em{font-style:normal;color:var(--g)}
+.whoami{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);background:#111}
+.whoami .avatar{width:44px;height:44px;font-size:20px;flex:none}
+.whoami b{display:block;font-size:15px;line-height:1.2}
+.whoami span{display:block}
+.snav{display:grid;gap:2px}
+.snav a{display:flex;align-items:center;gap:12px;padding:10px 12px;color:#c9cbc5;text-decoration:none;font:600 15px Inter,sans-serif;position:relative}
+.snav a svg{width:20px;height:20px;flex:none;color:#8a8c86}
+.snav a:hover{background:var(--card)}
+.snav a[aria-current=page]{background:var(--card2);color:var(--ink)}
+.snav a[aria-current=page] svg{color:var(--g2)}
+.snav a[aria-current=page]::before{content:"";position:absolute;left:-14px;top:8px;bottom:8px;width:3px;background:var(--g)}
+.snav .dot{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#1a1405;font-size:11px;font-weight:800;display:inline-grid;place-items:center}
+.sidecode{margin-top:auto;border:1px solid #2f5a2d;background:#0f170e;padding:12px;display:grid;gap:6px}
+.sidecode code{font:800 20px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;color:var(--ink)}
+.main{min-width:0}
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(3vw,18px);min-height:60px;background:rgba(11,11,11,.9);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.topbar .sp{flex:1}
+.topbar .brand.mob{display:none}
+.crumb{display:flex;flex-direction:column;line-height:1.2}
+.crumb span{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em}
+.crumb b{font-size:17px}
+.content{width:100%;max-width:1180px;padding:0 max(3vw,18px)}
+nav.bottom [aria-current=page]{color:var(--g2)}
+/* home */
+.hi{padding:26px 0 18px;margin-bottom:4px;border-bottom:1px solid var(--line)}
+.hi p{margin:0}
+.hi h1{margin:2px 0 6px}
+.hi .wm{max-width:46em;color:#d7d9d3}
+.dash{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:0 32px;align-items:start}
+.colB{position:sticky;top:76px;padding-top:34px}
+.colB .storecode{margin-bottom:12px}
+.colB .stats{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px}
+.stat{text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+div.stat{cursor:default}
+.colB .flockcard{grid-template-columns:minmax(0,1fr)}
+.colB .fc-sky{min-height:130px}
+.colB .rank{font-size:28px}
+.colB .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.colB .facts div:nth-child(3){border-left:0}
+.colB .facts div:nth-child(n+3){border-top:1px solid var(--line)}
+.upgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.upn{display:flex;flex-direction:column;gap:4px;align-items:flex-start;text-align:left;background:var(--card);border:1px solid var(--line);padding:14px 16px;color:var(--ink);font:inherit;cursor:pointer;min-height:118px}
+.upn:hover{border-color:#4a4b48}
+.upn.hot{border-color:#5a4a1a;background:#1d190d}
+.upn.hot .eyb{color:var(--warn)}
+.upn b{font-size:17px;line-height:1.25}
+.upn i{margin-top:auto;font-style:normal;font-weight:700;font-size:14px;color:var(--g2)}
+.pushhint[hidden]{display:none}
+.hi{border-bottom:0}
+.view > .secth:first-child,.view > .pushhint[hidden] + .secth,.colA > .blk:first-child > .secth{margin-top:8px;border-top:0;padding-top:0}
+.melinks{display:none}
+.pushhint{margin:18px 0 0}
+.more .out{color:var(--bad)}
+@media (max-width:980px){
+  .shell{display:block;background:none}
+  .side{display:none}
+  .topbar .brand.mob{display:flex}
+  .topbar .brand.mob .logo{width:30px;height:32px}
+  .dash{display:flex;flex-direction:column;align-items:stretch}
+  .colA,.colB{display:contents}
+  .b-next{order:1}.b-code{order:2;margin-top:22px}.b-camp{order:3}.b-flock{order:4;margin-top:22px}.b-stats{order:5}.b-journey{order:6}.b-fits{order:7}.b-numbers{order:8}
+  .hi{padding:18px 0 14px}
+  .hi h1{font-size:40px}
+  .hi .wm{font-size:15px}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+  .stat{padding:10px 12px}
+  .stat b{font-size:28px}
+  .stat span{font-size:12px;line-height:1.3}
+  .upgrid{grid-template-columns:1fr}
+  .upn{min-height:0}
+  .melinks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 0}
+  .melinks button{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);color:var(--ink);padding:14px;font:700 15px Inter,sans-serif;cursor:pointer;text-align:left}
+  .melinks svg{width:22px;height:22px;color:var(--g2);flex:none}
+  .flockcard{margin:0}
+}
 </style>
 </head>
 <body data-bird="off">
@@ -284,50 +365,43 @@ const TABS = [["home", "Home"], ["tasks", "Tasks"], ["post", "Post"], ["events",
 // Phones get five buttons at the bottom; Preview store and Chat live under "Me".
 const PHONE_TABS = ["home", "tasks", "post", "events", "me"];
 
+function rankOf(n) { let r = 0; RANKS.forEach(([min], i) => { if (n >= min) r = i; }); return RANKS[r][1]; }
 function render() {
   const me = data.me, first = esc(me.name.split(" ")[0]);
-  const done = data.tasks.filter((t) => t.done).length;
-  const myEvents = data.events.filter((e) => e.my_status === "assigned").length;
-  // Counts on the nav for things waiting on the ambassador.
+  if (!TABS.some(([k]) => k === tab)) tab = "home";
+  // Counts on the menu for things waiting on the ambassador.
   const dots = { tasks: data.tasks.filter((t) => !t.done && t.is_open).length, events: data.events.filter((e) => e.my_status === "suggested").length };
-  const tabBtn = (k, n, withIcon) => `<button role="tab"${k === "post" && withIcon ? ' class="post"' : ""} data-tab="${k}" aria-selected="${tab === k}"${tab === k ? ' aria-current="page"' : ""}>${withIcon ? ICONS[k] : ""}${n}${dots[k] ? `<span class="dot" aria-label="${dots[k]} new">${dots[k]}</span>` : ""}</button>`;
-  const shareBtn = navigator.share ? `<button class="btn sm" id="sharesc">Share</button>` : "";
-  const hero = tab === "home" ? `<div class="hello"><div class="wrap">
-    <p class="mute" style="margin:0">Welcome back</p>
-    <h1>${first}</h1>
-    ${data.settings.welcome_message ? `<p style="margin-top:8px;max-width:40em">${esc(data.settings.welcome_message)}</p>` : ""}
-    <div class="stats">
-      <div class="stat"><b>${done}</b><span>tasks done</span></div>
-      <div class="stat"><b>${myEvents}</b><span>events on the team</span></div>
-      <div class="stat"><b>${data.sales.count}</b><span>pieces sold with your code</span></div>
+  const tabName = (TABS.find(([k]) => k === tab) || ["", "Home"])[1];
+  const link = (k, n) => `<a href="#${k}" data-tab="${k}"${tab === k ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${n}</span>${dots[k] ? `<b class="dot" aria-label="${dots[k]} new">${dots[k]}</b>` : ""}</a>`;
+  const bottomBtn = (k, n) => `<button data-tab="${k}"${k === "post" ? ' class="post"' : ""}${tab === k ? ' aria-current="page"' : ""}>${ICONS[k]}${n}${dots[k] ? `<span class="dot" aria-label="${dots[k]} new">${dots[k]}</span>` : ""}</button>`;
+  app.innerHTML = `<div class="shell">
+    <aside class="side" aria-label="Menu">
+      <a class="brand" href="#home" data-tab="home"><span class="logo"></span><span>THE <em>FLOCK</em></span></a>
+      <div class="whoami">${avatar(W().profile || {})}<div><b>${esc(me.name)}</b><span class="small mute">${esc(rankOf(data.sales.count || 0))}</span></div></div>
+      <nav class="snav">${TABS.map(([k, n]) => link(k, n)).join("")}</nav>
+      <div class="sidecode"><span class="eyb">Your store code</span><code>${esc(me.store_code)}</code><button class="btn sm" data-copy>Copy</button></div>
+      <button class="btn sm" data-logout>Log out</button>
+    </aside>
+    <div class="main">
+      <header class="topbar"><a class="brand mob" href="#home" data-tab="home" aria-label="Home"><span class="logo"></span></a>
+        <div class="crumb"><span class="mute">The Flock</span><b>${esc(tabName)}</b></div><span class="sp"></span>
+        <button class="btn sm ibtn" id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
+      <main class="content"><section class="view" id="view" aria-label="${esc(tabName)}"></section></main>
     </div>
-    <div class="storecode"><div style="flex:1;min-width:180px"><div class="small" style="font-weight:700">YOUR STORE CODE</div><code>${esc(me.store_code)}</code>
-      <div class="small">It's also your customers' discount code. When someone buys with it, they get the discount and the sale counts as yours.</div></div>
-      <div class="row"><button class="btn sm" id="copysc">Copy code</button><button class="btn sm" id="copylink">Copy my Nest link</button>${shareBtn}</div></div>
-    ${flockCard()}
-    ${me.code_expires_at ? `<p class="small mute">Your access code works until ${fmtDate(me.code_expires_at, false)}.</p>` : ""}
-  </div></div>`
-  : `<div class="hello mini"><div class="wrap"><div class="row"><h1>Hi ${first}</h1>
-      <span class="minicode" title="Your store code, also your customers' discount code">Store code <code>${esc(me.store_code)}</code><button class="btn sm" id="copysc" aria-label="Copy store code">Copy</button></span></div></div></div>`;
-  app.innerHTML = `
-  <header class="top"><div class="wrap"><a class="brand" href="#home"><span class="logo"></span>THE FLOCK</a>
-    <nav class="toptabs" role="tablist" aria-label="Sections">${TABS.map(([k, n]) => tabBtn(k, n, false)).join("")}</nav><span class="sp"></span>
-    <button class="btn sm ibtn" id="refresh" aria-label="Refresh" title="Refresh">↻</button><button class="btn sm" id="out">Log out</button></div></header>
-  ${hero}
-  <main class="wrap"><section class="view" id="view"></section></main>
-  <nav class="bottom" role="tablist" aria-label="Sections">${TABS.filter(([k]) => PHONE_TABS.includes(k)).map(([k, n]) => tabBtn(k, n, true)).join("")}</nav>`;
-  document.getElementById("out").onclick = () => { if (confirm("Log out? You'll need your access code to log back in.")) logout(); };
+    <nav class="bottom" aria-label="Sections">${TABS.filter(([k]) => PHONE_TABS.includes(k)).map(([k, n]) => bottomBtn(k, n)).join("")}</nav>
+  </div>`;
   document.getElementById("refresh").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
     try { await load(); render(); toast("Up to date"); } catch (err) { if (!isCodeErr(err)) { toast(errText(err), 1); b.disabled = false; b.textContent = "↻"; } } };
-  document.getElementById("copysc").onclick = () => navigator.clipboard.writeText(me.store_code).then(() => toast("Store code copied"), () => toast("Couldn't copy. Your code is " + me.store_code));
-  const sh = document.getElementById("sharesc"), nestLink = new URL("../nest/?code=" + encodeURIComponent(me.store_code), location.href).href;
-  if (sh) sh.onclick = () => navigator.share({ text: `Shopping Birdboost? Use my code ${me.store_code} for a discount when you buy.`, url: nestLink }).catch(() => {});
-  const cl = document.getElementById("copylink");
-  if (cl) cl.onclick = () => navigator.clipboard.writeText(nestLink).then(() => toast("Your Nest link is copied"), () => toast("Your link: " + nestLink));
+  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = (e) => { e.preventDefault(); tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); });
+  ({ home: viewHome, tasks: viewTasks, post: viewPost, events: viewEvents, me: viewMe, store: viewStore, chat: viewChat }[tab] || viewHome)(document.getElementById("view"));
+  app.querySelectorAll("[data-logout]").forEach((b) => b.onclick = () => { if (confirm("Log out? You'll need your access code to log back in.")) logout(); });
+  // Store code buttons, wherever they appear.
+  const nestLink = new URL("../nest/?code=" + encodeURIComponent(me.store_code), location.href).href;
+  app.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => navigator.clipboard.writeText(me.store_code).then(() => toast("Store code copied"), () => toast("Couldn't copy. Your code is " + me.store_code)));
+  app.querySelectorAll("[data-copylink]").forEach((b) => b.onclick = () => navigator.clipboard.writeText(nestLink).then(() => toast("Your Nest link is copied"), () => toast("Your link: " + nestLink)));
+  app.querySelectorAll("[data-share]").forEach((b) => b.onclick = () => navigator.share({ text: `Shopping Birdboost? Use my code ${me.store_code} for a discount when you buy.`, url: nestLink }).catch(() => {}));
   const fc = document.getElementById("flockcv");
   if (fc && window.BBBird) BBBird.vScene(fc, { count: Math.min(data.sales.count, 40) });
-  app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = () => { tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); });
-  ({ home: viewHome, tasks: viewTasks, post: viewPost, events: viewEvents, me: viewMe, store: viewStore, chat: viewChat }[tab] || viewHome)(document.getElementById("view"));
   app.querySelectorAll("[data-go]").forEach((b) => b.onclick = (e) => { e.preventDefault(); tab = b.dataset.go; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); });
 }
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (data && TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); } });
@@ -386,26 +460,32 @@ function journeySteps() {
   ];
 }
 function viewHome(v) {
-  const w = W(), f = w.facts || {};
+  const w = W(), f = w.facts || {}, me = data.me;
   const steps = journeySteps(); let nextMarked = false;
-  const openTasks = data.tasks.filter((t) => !t.done && t.is_open);
+  const openTasks = data.tasks.filter((t) => !t.done && t.is_open).sort((a, b) => (a.due_date || "9") < (b.due_date || "9") ? -1 : 1);
   const nextEvent = data.events.filter((e) => e.my_status === "assigned" && new Date(e.ends_at || e.starts_at) > new Date()).sort((a, b) => new Date(a.starts_at) - new Date(b.starts_at))[0];
   const invited = data.events.filter((e) => e.my_status === "suggested");
   const camps = (w.campaigns || []).filter((c) => c.is_active);
   const live = (w.submissions || []).filter((s) => s.status === "approved" || s.status === "featured");
   const perks = (data.settings.perks || "").trim();
+  const card = (kind, title, sub, go, cta, hot) => `<button class="upn${hot ? " hot" : ""}" data-go="${go}"><span class="eyb">${kind}</span><b>${title}</b>${sub ? `<span class="small mute">${sub}</span>` : ""}<i>${cta} →</i></button>`;
   const nextItems = [
-    ...invited.map((e) => `<div><span class="eyb">Invitation</span><p style="margin:4px 0 0">You're invited to <b>${esc(e.title)}</b>, ${esc(fmtDate(e.starts_at))}. <a href="#events" data-go="events">Reply</a></p></div>`),
-    ...(nextEvent ? [`<div><span class="eyb">Next event</span><p style="margin:4px 0 0"><b>${esc(nextEvent.title)}</b>, ${esc(fmtDate(nextEvent.starts_at))}${nextEvent.location ? ` at ${esc(nextEvent.location)}` : ""}. <a href="#events" data-go="events">Brief</a></p></div>`] : []),
-    ...(openTasks.length ? [`<div><span class="eyb">Tasks</span><p style="margin:4px 0 0">${openTasks.length} task${openTasks.length === 1 ? "" : "s"} to do${openTasks[0].due_date ? `, the first due ${esc(fmtDate(openTasks[0].due_date, false))}` : ""}. <a href="#tasks" data-go="tasks">Open</a></p></div>`] : []),
+    ...invited.map((e) => card("You're invited", esc(e.title), esc(fmtDate(e.starts_at)) + (e.location ? " · " + esc(e.location) : ""), "events", "Reply", true)),
+    ...(nextEvent ? [card("Your next event", esc(nextEvent.title), esc(fmtDate(nextEvent.starts_at)) + (nextEvent.location ? " · " + esc(nextEvent.location) : ""), "events", "Read the brief")] : []),
+    ...openTasks.slice(0, 2).map((t) => card(t.due_date ? "Task · due " + esc(fmtDate(t.due_date, false)) : "Task", esc(t.title), "", "tasks", "Open")),
+    ...(openTasks.length > 2 ? [card("Tasks", `${openTasks.length - 2} more to do`, "", "tasks", "See all")] : []),
   ];
-  v.innerHTML = `<div class="pushhint" id="pushhint" hidden></div>
-    ${nextItems.length ? `<div class="secth"><h2>Up next</h2><span class="idx">01</span></div><div class="nextup">${nextItems.join("")}</div>` : ""}
-    ${data.world ? `<div class="secth"><h2>Your journey</h2><span class="idx">${nextItems.length ? "02" : "01"}</span></div>
-    <ol class="journey">${steps.map((s, i) => { const isNext = !s.done && !nextMarked && (nextMarked = true);
-      return `<li class="${s.done ? "done" : isNext ? "next" : ""}"><span class="pt" aria-hidden="true">${s.done ? "✓" : i + 1}</span><div><b>${esc(s.t)}</b><p class="small mute">${esc(s.d)}</p>${isNext && s.go && s.cta ? `<button class="btn sm g" data-go="${s.go}">${esc(s.cta)}</button>` : ""}</div></li>`; }).join("")}</ol>
-
-    <div class="secth"><h2>Campaigns</h2><span class="idx">${camps.length ? camps.length + " active" : ""}</span></div>
+  const shareBtn = navigator.share ? `<button class="btn sm" data-share>Share</button>` : "";
+  const blocks = {
+    next: `<div class="blk b-next"><div class="secth"><h2>Up next</h2></div>${nextItems.length ? `<div class="upgrid">${nextItems.join("")}</div>`
+      : `<div class="caughtup"><span class="big" aria-hidden="true">✓</span><b>You're all caught up</b><span class="small">No tasks or invitations waiting. New ones show up here.</span></div>`}</div>`,
+    code: `<div class="blk b-code"><div class="storecode"><div style="flex:1;min-width:160px"><div class="small" style="font-weight:800;letter-spacing:.06em">YOUR STORE CODE</div><code>${esc(me.store_code)}</code>
+      <div class="small">Also your customers' discount code. When someone buys with it, they get the discount and the sale counts as yours.</div></div>
+      <div class="row"><button class="btn sm" data-copy>Copy code</button><button class="btn sm" data-copylink>Copy my Nest link</button>${shareBtn}</div></div>
+      ${me.code_expires_at ? `<p class="small mute" style="margin:-4px 0 12px">Your access code works until ${fmtDate(me.code_expires_at, false)}.</p>` : ""}</div>`,
+    stats: `<div class="blk b-stats"><div class="stats"><button class="stat" data-go="tasks"><b>${data.tasks.filter((t) => t.done).length}</b><span>tasks done</span></button><button class="stat" data-go="events"><b>${data.events.filter((e) => e.my_status === "assigned").length}</b><span>events on the team</span></button><div class="stat"><b>${data.sales.count}</b><span>pieces sold with your code</span></div></div></div>`,
+    flock: `<div class="blk b-flock">${flockCard()}</div>`,
+    camp: data.world ? `<div class="blk b-camp"><div class="secth"><h2>Campaigns</h2><span class="idx">${camps.length ? camps.length + " active" : ""}</span></div>
     ${camps.length ? camps.map((c) => `<article class="camp">${safeUrl(c.cover_image) ? `<div class="cv" style="background-image:url('${esc(c.cover_image)}')"></div>` : ""}<div class="in">
       <span class="eyb">${c.my_status === "done" ? "✓ You've done this one" : c.my_status ? "You're in this campaign" : "Open to the Flock"}</span>
       <h3>${esc(c.title)}</h3>${c.starts_on || c.ends_on ? `<p class="small mute">${c.starts_on ? esc(fmtDate(c.starts_on, false)) : ""}${c.ends_on ? " to " + esc(fmtDate(c.ends_on, false)) : ""}</p>` : ""}
@@ -413,17 +493,21 @@ function viewHome(v) {
       <p class="small mute">${c.my_posts ? `You've posted ${c.my_posts} for this campaign.` : "You haven't posted for this one yet."}</p>
       <div class="row"><button class="btn sm g" data-go="post" data-camp="${esc(c.id)}">Post for this campaign</button>
       ${c.my_status && c.my_status !== "done" ? `<button class="btn sm" data-cdone="${esc(c.id)}">I've done everything it asks</button>` : ""}${c.my_status === "done" ? `<button class="btn sm" data-cundo="${esc(c.id)}">Not finished yet</button>` : ""}</div></div></article>`).join("")
-      : `<div class="emptybox"><b>No campaign running right now</b>When Birdboost starts a campaign, the brief, the hashtag and the dates show up here.</div>`}
-
-    <div class="secth"><h2>My Birdboost fits</h2><span class="idx">${live.length ? live.length + " on the website" : ""}</span></div>
+      : `<div class="emptybox"><b>No campaign running right now</b>When Birdboost starts a campaign, the brief, the hashtag and the dates show up here.</div>`}</div>` : "",
+    journey: data.world ? `<div class="blk b-journey"><div class="secth"><h2>Your journey</h2><span class="idx">${steps.filter((s) => s.done).length} of ${steps.length}</span></div>
+    <ol class="journey">${steps.map((s, i) => { const isNext = !s.done && !nextMarked && (nextMarked = true);
+      return `<li class="${s.done ? "done" : isNext ? "next" : ""}"><span class="pt" aria-hidden="true">${s.done ? "✓" : i + 1}</span><div><b>${esc(s.t)}</b><p class="small mute">${esc(s.d)}</p>${isNext && s.go && s.cta ? `<button class="btn sm g" data-go="${s.go}">${esc(s.cta)}</button>` : ""}</div></li>`; }).join("")}</ol></div>` : "",
+    fits: data.world ? `<div class="blk b-fits"><div class="secth"><h2>My fits</h2><span class="idx">${live.length ? live.length + " on the website" : ""}</span></div>
     ${fitsGrid(w.submissions || [], false, 6)}
-    <div class="row" style="margin-top:12px"><button class="btn sm g" data-go="post">Share a fit</button>${(w.submissions || []).length > 6 ? `<button class="btn sm" data-go="me">See all</button>` : ""}</div>
-
-    <div class="secth"><h2>Your numbers</h2><span class="idx">So far</span></div>
+    <div class="row" style="margin-top:12px"><button class="btn sm g" data-go="post">Share a fit</button>${(w.submissions || []).length > 6 ? `<button class="btn sm" data-go="me">See all</button>` : ""}</div></div>` : "",
+    numbers: data.world ? `<div class="blk b-numbers"><div class="secth"><h2>Your numbers</h2><span class="idx">So far</span></div>
     <div class="facts"><div><b>${f.events_done || 0}</b><span>events done</span></div><div><b>${f.posts || 0}</b><span>posts sent</span></div><div><b>${f.posts_live || 0}</b><span>on the website</span></div><div><b>${f.campaigns_done || 0}</b><span>campaigns completed</span></div></div>
     ${(w.received || []).length ? `<div class="secth"><h2>Pieces you've received</h2><span class="idx">${w.received.length}</span></div><div class="recv">${w.received.map((r) => `<div><b>${esc(r.item)}</b><span class="small mute">${r.size ? "Size " + esc(r.size) + " · " : ""}${r.received_on ? esc(fmtDate(r.received_on, false)) : ""}</span></div>`).join("")}</div>` : ""}
-    ${perks ? `<div class="secth"><h2>Rewards</h2><span class="idx">For the Flock</span></div><p class="brief">${esc(perks)}</p>` : ""}`
-    : `<div class="secth"><h2>Your tasks</h2></div><p class="mute">${openTasks.length ? `${openTasks.length} to do.` : "You're all caught up."} <a href="#tasks" data-go="tasks">Open your tasks</a></p>`}`;
+    ${perks ? `<div class="secth"><h2>Rewards</h2><span class="idx">For the Flock</span></div><p class="brief">${esc(perks)}</p>` : ""}</div>` : "",
+  };
+  v.innerHTML = `<div class="pushhint" id="pushhint" hidden></div>
+    <div class="hi"><p class="mute">Welcome back</p><h1>${esc(me.name.split(" ")[0])}</h1>${data.settings.welcome_message ? `<p class="wm">${esc(data.settings.welcome_message)}</p>` : ""}</div>
+    <div class="dash"><div class="colA">${blocks.next}${blocks.camp}${blocks.journey}${blocks.fits}</div><div class="colB">${blocks.code}${blocks.stats}${blocks.flock}${blocks.numbers}</div></div>`;
   v.querySelectorAll("[data-camp]").forEach((b) => b.addEventListener("click", () => { postPrefill.campaign = b.dataset.camp; }, true));
   v.querySelectorAll("[data-cdone],[data-cundo]").forEach((b) => b.onclick = () => act(b, () => rpc("amb_campaign_done", { p_campaign: b.dataset.cdone || b.dataset.cundo, p_done: !!b.dataset.cdone }), b.dataset.cdone ? "Nice. Marked as done." : "Okay"));
   bindFits(v); fillPushHint();
@@ -507,7 +591,7 @@ function viewPost(v) {
 function viewMe(v) {
   const w = W(), p = w.profile || {}, me = data.me;
   const pub = new URL("../#people", location.href).href;
-  v.innerHTML = `<div class="secth"><h2>Your profile</h2><span class="idx">${p.show_publicly ? "Public" : "Only you can see it"}</span></div>
+  v.innerHTML = `<div class="melinks"><button data-go="store">${ICONS.store}Preview store</button><button data-go="chat">${ICONS.chat}Chat and WhatsApp</button></div><div class="secth"><h2>Your profile</h2><span class="idx">${p.show_publicly ? "Public" : "Only you can see it"}</span></div>
     ${data.world ? `<form id="mef">
       <div class="me-head">${avatar(p, true)}<div><h3 style="margin:0">${esc(me.name)}</h3>${me.city || p.city ? `<p class="small mute" style="margin:2px 0 8px">${esc(me.city || p.city)}</p>` : ""}
         <label class="btn sm" style="position:relative;overflow:hidden">${p.photo ? "Change photo" : "Add a photo"}<input type="file" name="photo" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a profile photo"></label>
@@ -522,7 +606,7 @@ function viewMe(v) {
     ${data.world ? `<div class="secth"><h2>All my posts</h2><span class="idx">${(w.submissions || []).length}</span></div>${fitsGrid(w.submissions || [], true)}` : ""}
     <div id="pushwrap"${pushKey() ? "" : " hidden"}><div class="secth"><h2>Notifications</h2></div><div id="pushbox"></div></div>
     <div class="secth"><h2>More</h2></div>
-    <div class="more"><button data-go="store">Preview store <span aria-hidden="true">→</span></button><button data-go="chat">Chat and WhatsApp group <span aria-hidden="true">→</span></button><a href="../nest/?code=${encodeURIComponent(me.store_code)}">The Nest with my code <span aria-hidden="true">→</span></a></div>`;
+    <div class="more"><button data-go="store">Preview store <span aria-hidden="true">→</span></button><button data-go="chat">Chat and WhatsApp group <span aria-hidden="true">→</span></button><a href="../nest/?code=${encodeURIComponent(me.store_code)}">The Nest with my code <span aria-hidden="true">→</span></a><button data-copy>Copy my store code (${esc(me.store_code)}) <span aria-hidden="true">⧉</span></button><button data-logout class="out">Log out <span aria-hidden="true">→</span></button></div>`;
   bindFits(v); fillPush();
   const f = v.querySelector("#mef"); if (!f) return;
   let photoUrl = null, removePhoto = false;
