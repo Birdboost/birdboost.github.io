@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Birdboost · God made me</title>
-<meta name="description" content="Birdboost is faith-driven clothing and community from Zimbabwe. Pieces with a message, worn together.">
+<title>Birdboost · Play by faith</title>
+<meta name="description" content="Birdboost is Christian sportswear and apparel from Zimbabwe, made for athletes who play by faith.">
 <meta name="theme-color" content="#0a0a0a">
-<meta property="og:title" content="Birdboost · God made me">
-<meta property="og:description" content="Faith-driven clothing and community from Zimbabwe.">
+<meta property="og:title" content="Birdboost · Play by faith">
+<meta property="og:description" content="Christian sportswear and apparel from Zimbabwe.">
 <meta property="og:image" content="tees.jpg">
 <link rel="icon" href="assets/logo.png">
 <script>
@@ -27,8 +27,8 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 .cover::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(60% 70% at 78% 40%,#16361a 0,#0b130b 45%,var(--bg) 78%)}
 .cv-grid{position:relative;flex:1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:0 18px;align-items:start}
 .cv-meta{grid-column:1/-1;display:flex;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid #ffffff1f;margin-top:8px}
-.cv-title{grid-column:1/9;grid-row:2;position:relative;z-index:3;margin:clamp(20px,6vh,70px) 0 0;font:400 clamp(92px,15.5vw,250px)/.8 var(--display);text-transform:uppercase;letter-spacing:-.01em;pointer-events:none}
-.cv-title span{display:block;overflow:hidden}
+.cv-title{grid-column:1/9;grid-row:2;position:relative;z-index:3;margin:clamp(20px,6vh,70px) 0 0;font:400 clamp(92px,15.5vw,250px)/.88 var(--display);text-transform:uppercase;letter-spacing:-.01em;pointer-events:none}
+.cv-title span{display:block;overflow:hidden;padding-top:.04em}
 .cv-title span>i{display:inline-block;font-style:normal;animation:cvup 1.1s var(--ease) both}
 .cv-title span:nth-child(2)>i{animation-delay:.08s}.cv-title span:nth-child(3)>i{animation-delay:.16s}
 .cv-title .serif{color:var(--g2);font-size:.86em;letter-spacing:0}
@@ -58,7 +58,13 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 .mf-text .w{color:#ffffff2e;transition:color .5s}
 .mf-text .w.on{color:var(--ink)}
 .mf-text .w.g.on{color:var(--g2)}
-.mf-pillars{grid-column:4/12;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:clamp(40px,6vw,80px);border-top:1px solid var(--line)}
+.mf-vision{grid-column:4/11;margin:clamp(28px,4vw,48px) 0 0;color:#d6d5cd;font-size:clamp(16px,1.3vw,19px);line-height:1.55}
+.mf-vision .idx{display:block;margin-bottom:8px}
+.mf-quiet{grid-column:4/12;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:18px 36px;margin-top:clamp(40px,6vw,72px);padding-top:18px;border-top:1px solid var(--line)}
+.mf-quiet b{display:block;font:400 22px/1.1 var(--display);text-transform:uppercase;margin:6px 0 8px}
+.mf-quiet p{color:var(--mute);margin:0;font-size:15px}
+.mf-road{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.mf-pillars{grid-column:4/12;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:clamp(40px,6vw,80px);border-top:1px solid var(--line)}
 .mf-pillars div{padding:18px 18px 0 0}
 .mf-pillars b{display:block;font:400 30px/1 var(--display);text-transform:uppercase;margin:10px 0 8px}
 .mf-pillars p{color:var(--mute);margin:0;font-size:15px}
@@ -127,7 +133,8 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
   .cv-b{grid-column:1/4;grid-row:4;margin-top:-34%}
   .cv-side{grid-column:1/-1;grid-row:5;padding:22px 0 26px}
   .cv-side .row .btn{flex:1}
-  .mf .label,.mf-text,.mf-pillars{grid-column:1/-1}
+  .mf .label,.mf-text,.mf-pillars,.mf-vision,.mf-quiet{grid-column:1/-1}
+  .mf-quiet,.mf-road{grid-template-columns:minmax(0,1fr)}
   .mf .label{margin-bottom:16px}
   .mf-pillars{grid-template-columns:minmax(0,1fr)}
   .mf-pillars div{padding:16px 0;border-bottom:1px solid var(--line)}
@@ -159,30 +166,40 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 <!-- 01 · the cover -->
 <section class="cover" data-progress aria-labelledby="h1">
   <div class="wrap cv-grid">
-    <div class="cv-meta label"><span><b>Birdboost</b> &nbsp;<span id="issue">Vol. 01</span></span><span>Faith-driven clothing · Zimbabwe</span></div>
-    <h1 class="cv-title" id="h1"><span><i>God</i></span><span><i>made</i></span><span><i class="serif">me.</i></span></h1>
+    <div class="cv-meta label"><span><b>Birdboost</b> &nbsp;<span id="issue">Vol. 01</span></span><span>Christian sportswear · Zimbabwe</span></div>
+    <h1 class="cv-title" id="h1"><span><i>Play</i></span><span><i>by</i></span><span><i class="serif">faith.</i></span></h1>
     <div class="cv-a" data-perch="0.78" data-perch-desktop>
       <figure id="cva"><img src="assets/img/righteous-green.jpg" alt="The Righteous tee in green" width="333" height="385"></figure>
       <div class="cv-cap"><span class="idx" id="cvacap">01 — Righteous Tee, Green</span><a class="link-u" id="cvalink" href="nest/piece/?id=righteous-green">Shop</a></div>
     </div>
     <div class="cv-b"><figure><img src="assets/img/righteous-nude.jpg" alt="The Righteous tee in nude" width="333" height="385"></figure></div>
     <div class="cv-side">
-      <p>Clothing with a message, made in Zimbabwe for people who know they were made on purpose.</p>
+      <p>Sportswear and apparel made in Zimbabwe for athletes who wear their faith boldly, on the pitch and off it.</p>
       <div class="row"><a class="btn w" href="nest/">Enter the Nest <span class="arr">→</span></a><a class="btn o" href="#seen">Seen in the Flock</a></div>
     </div>
   </div>
-  <div class="cv-ticker" aria-hidden="true"><div><span>Righteous Tee</span><b>✦</b><span>God made me</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Worn together</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b><span>Righteous Tee</span><b>✦</b><span>God made me</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Worn together</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b></div></div>
+  <div class="cv-ticker" aria-hidden="true"><div><span>Play by faith</span><b>✦</b><span>Righteous Tee</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Made to move</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b><span>Play by faith</span><b>✦</b><span>Righteous Tee</span><b>✦</b><span>Ephesians 2:10</span><b>✦</b><span>Made to move</span><b>✦</b><span>#SeenInTheFlock</span><b>✦</b></div></div>
 </section>
 
 <!-- 02 · what Birdboost is -->
 <section class="mf" id="story" aria-label="What Birdboost is">
   <div class="wrap grid">
     <div class="label"><span class="idx">02</span><b>What Birdboost is</b></div>
-    <p class="mf-text" id="mftext" data-progress>Birdboost is clothing for people who know they were <em class="g">made on purpose.</em> We make pieces that carry a message, and we wear them together: at church, on the street, in the studio, at the next event. One bird is you. The flock is all of us.</p>
+    <p class="mf-text" id="mftext" data-progress>Birdboost is Christian sportswear from Zimbabwe, made for athletes who <em class="g">play by faith.</em> We make kit that helps you perform at your best and wear your faith with boldness. God is at the centre of everything we make. One bird is you. The flock is all of us.</p>
+    <p class="mf-vision"><span class="idx">Our vision</span>To be the world's leading Christian sportswear brand, dressing athletes and teams in every nation for the glory of God. We start in Zimbabwe, back Christian athletes from day one, and grow to the nations.</p>
     <div class="mf-pillars">
-      <div><span class="idx">i.</span><b>Clothing</b><p>Pieces with a word on them. The Righteous tee carries Ephesians 2:10 where you can read it.</p></div>
-      <div><span class="idx">ii.</span><b>Community</b><p>Built with the people who wear it. Our ambassadors carry Birdboost in their own cities.</p></div>
-      <div><span class="idx">iii.</span><b>Faith</b><p>Faith first, people close, nothing fake. That's the whole brief.</p></div>
+      <div><span class="idx">i.</span><b>Excellence</b><p>Quality that stands next to the biggest brands.</p></div>
+      <div><span class="idx">ii.</span><b>Boldness</b><p>We wear our faith in public, without shame.</p></div>
+      <div><span class="idx">iii.</span><b>Integrity</b><p>Honest prices, fair pay, clean deals.</p></div>
+      <div><span class="idx">iv.</span><b>Community</b><p>We lift up athletes and young people, starting in Africa.</p></div>
+    </div>
+    <div class="mf-quiet">
+      <div><b>Quiet by design</b><p>Simple shapes, clean lines and muted colours. Logos stay small, and the faith sits in the details: "Play by faith" or a scripture inside the neck or on the waistband.</p></div>
+      <ol class="mf-road">
+        <li><span class="idx">Now</span><b>The first drop</b><p>A small run designed in-house, starting with the tees in the Nest.</p></li>
+        <li><span class="idx">Next</span><b>Training wear</b><p>Tracksuits, full training kit and team kits.</p></li>
+        <li><span class="idx">Later</span><b>Footwear</b><p>Shoes and performance gear.</p></li>
+      </ol>
     </div>
   </div>
 </section>
@@ -246,13 +263,13 @@ else if(/[?&](src|utm_source|utm_campaign|ref|c)=/.test(q)||h==='#apply')locatio
 
 <footer class="foot" id="contact"><div class="wrap">
   <div class="cols">
-    <div><div class="big">Birdboost</div><p>Faith-driven clothing and community from Zimbabwe. Questions or collaborations? Message us on Instagram.</p>
+    <div><div class="big">Birdboost</div><p>Christian sportswear and apparel from Zimbabwe, made for athletes who play by faith. Questions, team kits or collaborations? Message us on Instagram.</p>
       <a class="btn o" href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">@birdboost_impact</a></div>
     <div><h4>Explore</h4><a href="./">Home</a><a href="nest/">The Nest</a><a href="events/">Events</a><a href="./#story">Our story</a><a href="./#early-birds">Early Birds</a></div>
     <div><h4>The Flock</h4><a href="./#seen">Seen in the Flock</a><a href="flock/share/">Share your fit</a><a href="flock/">Become an ambassador</a><a href="portal/">Ambassador log in</a></div>
     <div><h4>Follow</h4><a href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@official_birdboost.inc" target="_blank" rel="noopener">TikTok</a></div>
   </div>
-  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Faith-driven clothing and community, Zimbabwe</span><span class="legal-links"><a href="privacy/">Privacy Policy</a><a href="terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">God made me.</span></div>
+  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Christian sportswear, Zimbabwe</span><span class="legal-links"><a href="privacy/">Privacy Policy</a><a href="terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">Play by faith.</span></div>
 </div></footer>
 
 <script src="portal/config.js"></script>
