@@ -279,3 +279,16 @@ Early Birds is the free customer list. Anyone can join on the website (home page
 - **Where they came from** counts the Early Birds and shop orders for each link.
 
 Until step 1 is done, sign-ups still arrive by email (Formspree), without a welcome code.
+
+---
+
+## Commission (update 9)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-09-commission.sql`, and press **Run**. You should see **Commission is ready**. It's safe to run again.
+
+**Step 2: the amount.** In the admin page open **Settings** and fill in **Ambassador commission per piece sold** (in US dollars), then save.
+
+- Every sale you record (under **Sales**, or **Add to sales** on a shop order) earns that amount per piece for the ambassador whose store code was used. If you change the amount later, older sales keep what they earned.
+- **Commission** in the admin menu shows each ambassador's earned, paid and owed. When you pay someone, press **Mark as paid**. It fills in the full amount owed; change it if you paid part. Add how you paid (EcoCash, cash...) if you like.
+- Paid the wrong amount? Delete it under **Payments you've made** and record it again.
+- The Overview page tells you when commission is owed.

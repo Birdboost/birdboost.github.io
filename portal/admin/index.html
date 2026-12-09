@@ -197,7 +197,7 @@ let db, user, tab = location.hash.slice(1) || "overview", ebReady = false;
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboost.github.io/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
-let shopReady = false, worldReady = false;
+let shopReady = false, worldReady = false, commReady = false;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -292,6 +292,10 @@ async function loadAll() {
   const eb = await db.from("early_birds").select("*").order("created_at", { ascending: false });
   ebReady = !eb.error; D.early_birds = ebReady ? eb.data || [] : [];
   if (ebReady && !TABS.some(([k]) => k === "earlybirds")) TABS.splice(TABS.findIndex(([k]) => k === "sales"), 0, ["earlybirds", "Early Birds"]);
+  // Commission payments (once update-09 has been run).
+  const cpo = await db.from("commission_payouts").select("*").order("paid_on", { ascending: false });
+  commReady = !cpo.error; D.payouts = commReady ? cpo.data || [] : [];
+  if (commReady && !TABS.some(([k]) => k === "commission")) TABS.splice(TABS.findIndex(([k]) => k === "sales") + 1, 0, ["commission", "Commission"]);
   // Applications, content and campaigns (once update-05 has been run).
   const [ap, sb, cp, cpp, rc] = await Promise.all([t("applications"), t("submissions"), t("campaigns"), db.from("campaign_people").select("*"), t("received", "received_on")]);
   worldReady = !ap.error && !sb.error && !cp.error;
@@ -341,6 +345,7 @@ function attention() {
     unmatched: D.sales.filter((x) => !x.ambassador_id).length,
     newOrders: D.orders.filter((o) => o.status === "new").length,
     noWhatsApp: !D.settings.whatsapp_link,
+    owed: commReady ? commissionRows().filter((r) => r.owed > 0.004).length : 0,
     newApps: (D.applications || []).filter((a) => a.status === "new").length,
     toReview: (D.submissions || []).filter((x) => x.status === "pending").length,
     newEB: (D.early_birds || []).filter((e) => Date.now() - new Date(e.created_at).getTime() < 864e5).length,
@@ -351,7 +356,7 @@ const NAV = [
   ["", ["overview"]],
   ["People", ["ambassadors", "apps", "earlybirds"]],
   ["Plan", ["tasks", "events", "campaigns"]],
-  ["Website and shop", ["merch", "content", "orders", "sales"]],
+  ["Website and shop", ["merch", "content", "orders", "sales", "commission"]],
   ["", ["settings"]],
 ];
 const ICON = {
@@ -366,6 +371,7 @@ const ICON = {
   content: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/>',
   orders: '<path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 016 0"/>',
   sales: '<path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/>',
+  commission: '<rect x="2.5" y="6" width="19" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.6"/><path d="M6 9.5v.01M18 15.5v.01"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/>',
   menu: '<path d="M3 6h18M3 12h18M3 18h18"/>',
 };
@@ -408,7 +414,7 @@ function render() {
   document.getElementById("rf").onclick = (e) => busy(e.currentTarget, refresh, "Up to date");
   app.querySelectorAll("[data-tab]").forEach((a) => a.onclick = (e) => { e.preventDefault(); document.body.classList.remove("navopen"); go(a.dataset.tab); });
   const v = document.getElementById("view");
-  ({ overview: vOverview, ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, earlybirds: ebReady ? vEarlyBirds : vAmb, sales: vSales, settings: vSettings }[tab] || vOverview)(v);
+  ({ overview: vOverview, ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, earlybirds: ebReady ? vEarlyBirds : vAmb, sales: vSales, commission: commReady ? vCommission : vSales, settings: vSettings }[tab] || vOverview)(v);
   labelTables(v);
   if (same) window.scrollTo(0, scrollY); // stay in place after saving something
 }
@@ -426,6 +432,7 @@ function vOverview(v) {
     at.preorders && ["merch", at.preorders, at.preorders === 1 ? "pre-order to confirm" : "pre-orders to confirm"],
     at.expiring && ["ambassadors:expiring", at.expiring, at.expiring === 1 ? "access code expiring within 2 weeks" : "access codes expiring within 2 weeks"],
     at.unmatched && ["sales", at.unmatched, at.unmatched === 1 ? "sale with an unknown store code" : "sales with an unknown store code"],
+    at.owed && ["commission", money(commissionRows().reduce((n, r) => n + Math.max(r.owed, 0), 0), "USD"), `commission owed to ${at.owed} ambassador${at.owed === 1 ? "" : "s"}`],
     at.noWhatsApp && ["settings", "!", "Add the WhatsApp group link"],
   ].filter(Boolean);
   const month = new Date().toISOString().slice(0, 7);
@@ -491,6 +498,7 @@ function vAmb(v) {
     at.preorders && ["merch", at.preorders, at.preorders === 1 ? "pre-order to confirm" : "pre-orders to confirm"],
     at.expiring && ["ambassadors:expiring", at.expiring, at.expiring === 1 ? "access code expiring within 2 weeks" : "access codes expiring within 2 weeks"],
     at.unmatched && ["sales", at.unmatched, at.unmatched === 1 ? "sale with an unknown store code" : "sales with an unknown store code"],
+    at.owed && ["commission", money(commissionRows().reduce((n, r) => n + Math.max(r.owed, 0), 0), "USD"), `commission owed to ${at.owed} ambassador${at.owed === 1 ? "" : "s"}`],
     at.noWhatsApp && ["settings", "!", "Add the WhatsApp group link"],
   ].filter(Boolean);
   v.innerHTML = `<div class="bar"><h2>Ambassadors</h2><button class="btn g" id="add">+ Add ambassador</button></div>
@@ -1308,6 +1316,71 @@ function vSales(v) {
     const csv = rows.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-sales-${todayHarare()}.csv`; a.click();
   };
+}
+// ================= COMMISSION (update 9) =================
+// Earned = each sale's commission (saved when the sale was recorded). Owed = earned minus what's been paid.
+function commRate() { const r = parseFloat(D.settings.commission_per_piece); return r > 0 ? r : 0; }
+function saleComm(s) { return s.commission != null ? Number(s.commission) : (s.quantity || 0) * commRate(); }
+function commissionRows() {
+  return D.ambassadors.map((a) => {
+    const sales = D.sales.filter((x) => x.ambassador_id === a.id), pays = (D.payouts || []).filter((p) => p.ambassador_id === a.id);
+    const earned = Math.round(sales.reduce((n, x) => n + saleComm(x), 0) * 100) / 100, paid = Math.round(pays.reduce((n, p) => n + Number(p.amount), 0) * 100) / 100;
+    return { a, pieces: sales.reduce((n, x) => n + (x.quantity || 0), 0), earned, paid, owed: Math.round((earned - paid) * 100) / 100, last: pays[0] };
+  }).filter((r) => r.earned || r.paid).sort((x, y) => y.owed - x.owed || y.earned - x.earned);
+}
+function vCommission(v) {
+  const rate = commRate(), rows = commissionRows(), usd = (n) => esc(money(n, "USD"));
+  const owedTotal = rows.reduce((n, r) => n + Math.max(r.owed, 0), 0), paidTotal = rows.reduce((n, r) => n + r.paid, 0);
+  const owing = rows.filter((r) => r.owed > 0.004);
+  v.innerHTML = `<div class="bar"><h2>Commission</h2><div class="row"><button class="btn sm" id="ccsv"${rows.length ? "" : " disabled"}>Download CSV</button><button class="btn g" id="addpay"${D.ambassadors.length ? "" : " disabled"}>+ Record a payment</button></div></div>
+    <p class="mute">What each ambassador has earned from sales with their store code, what you've paid them, and what you still owe. When you pay someone, press “Mark as paid” so it's recorded.</p>
+    ${rate ? "" : `<div class="panel" style="border-color:var(--warn)"><p><b>Set the commission per piece first.</b> ${shopReady ? "Go to Settings and fill in “Ambassador commission per piece sold”." : "It's in Settings once The Nest update is run."} Sales recorded after that earn commission automatically.</p>${shopReady ? '<button class="btn sm" data-go="settings">Open Settings</button>' : ""}</div>`}
+    <div class="kpis"><div class="kpi"><b>${usd(owedTotal)}</b><span>owed now${owing.length ? ` to ${owing.length} ambassador${owing.length === 1 ? "" : "s"}` : ""}</span></div>
+      <div class="kpi"><b>${usd(paidTotal)}</b><span>paid so far</span></div>
+      <div class="kpi"><b>${rate ? usd(rate) : "—"}</b><span>per piece sold${rate ? "" : " (not set)"}</span></div></div>
+    <h3>Who's owed what</h3>
+    ${rows.length ? `<div class="tablewrap" style="margin-bottom:22px"><table><thead><tr><th>Ambassador</th><th>Pieces sold</th><th>Earned</th><th>Paid</th><th>Owed now</th><th></th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td class="lead"><b>${esc(r.a.full_name)}</b><div class="small mute"><code>${esc(r.a.store_code)}</code>${r.last ? ` · last paid ${fmt(r.last.paid_on, false)}` : ""}</div></td>
+        <td>${r.pieces}</td><td>${usd(r.earned)}</td><td>${usd(r.paid)}</td>
+        <td>${r.owed > 0.004 ? `<b style="color:var(--warn)">${usd(r.owed)}</b>` : r.owed < -0.004 ? `<span class="pill">${usd(-r.owed)} paid ahead</span>` : '<span class="pill g">All paid</span>'}</td>
+        <td class="acts">${r.owed > 0.004 ? `<button class="btn g sm" data-pay="${r.a.id}">Mark as paid</button>` : ""}</td></tr>`).join("")}</tbody></table></div>`
+    : `<div class="empty" style="margin-bottom:22px"><h3>No commission yet</h3><p>When you record sales with an ambassador's store code (under Sales, or “Add to sales” on a shop order), their commission shows up here.</p></div>`}
+    <h3 style="margin-top:26px">Payments you've made</h3>
+    ${(D.payouts || []).length ? `<div class="tablewrap"><table><thead><tr><th>Date</th><th>Ambassador</th><th>Amount</th><th>How</th><th>Note</th><th></th></tr></thead><tbody>
+      ${D.payouts.map((p) => `<tr><td class="lead">${fmt(p.paid_on, false)}</td><td><b>${esc(byId(D.ambassadors, p.ambassador_id)?.full_name || "Removed ambassador")}</b></td><td>${esc(money(p.amount, p.currency))}</td>
+        <td class="small">${esc(p.method || "")}</td><td class="small">${esc(p.note || "")}</td>
+        <td class="acts"><button class="btn bad sm" data-delpay="${p.id}" aria-label="Delete payment of ${esc(money(p.amount, p.currency))} on ${fmt(p.paid_on, false)}">Delete</button></td></tr>`).join("")}</tbody></table></div>`
+    : `<p class="mute small">No payments recorded yet.</p>`}`;
+  v.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => go(b.dataset.go));
+  v.querySelectorAll("[data-pay]").forEach((b) => b.onclick = () => payDialog(b.dataset.pay));
+  document.getElementById("addpay").onclick = () => payDialog(owing[0]?.a.id || "");
+  v.querySelectorAll("[data-delpay]").forEach((b) => b.onclick = async () => { if (!confirm("Delete this payment? The amount goes back to “owed”.")) return;
+    await busy(b, async () => ok(await db.from("commission_payouts").delete().eq("id", b.dataset.delpay)), "Payment deleted"); refresh(); });
+  document.getElementById("ccsv").onclick = () => {
+    const out = [["ambassador", "store_code", "pieces_sold", "earned_usd", "paid_usd", "owed_usd"], ...rows.map((r) => [r.a.full_name, r.a.store_code, r.pieces, r.earned.toFixed(2), r.paid.toFixed(2), r.owed.toFixed(2)])];
+    const csv = out.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-commission-${todayHarare()}.csv`; a.click();
+  };
+}
+function payDialog(ambId) {
+  const rows = commissionRows(), owedOf = (id) => rows.find((r) => r.a.id === id)?.owed || 0;
+  const people = D.ambassadors.slice().sort((x, y) => owedOf(y.id) - owedOf(x.id) || x.full_name.localeCompare(y.full_name));
+  openDlg("Record a commission payment", `<form id="pf"><div class="grid2">
+      <label style="grid-column:1/-1">Ambassador *<select name="ambassador_id" required>${people.map((a) => `<option value="${a.id}"${a.id === ambId ? " selected" : ""}>${esc(a.full_name)}${owedOf(a.id) > 0.004 ? " · owed " + esc(money(owedOf(a.id), "USD")) : ""}</option>`).join("")}</select></label>
+      <label>Amount paid (USD) *<input name="amount" type="number" min="0.01" step="0.01" required><span class="hint" id="pfowed"></span></label>
+      <label>Date paid<input name="paid_on" type="date" value="${todayHarare()}" required></label>
+      <label>How you paid<input name="method" list="paymethods" placeholder="EcoCash, cash, bank..."><datalist id="paymethods"><option>EcoCash</option><option>Cash</option><option>Bank transfer</option><option>InnBucks</option></datalist></label>
+      <label>Note (optional)<input name="note"></label></div>
+      <button class="btn g">Save payment</button></form>`);
+  const f = document.getElementById("pf"), hint = document.getElementById("pfowed");
+  const fill = () => { const o = owedOf(f.ambassador_id.value); f.amount.value = o > 0.004 ? o.toFixed(2) : ""; hint.textContent = o > 0.004 ? `Owed now: ${money(o, "USD")}. Change it if you paid part.` : "Nothing owed right now."; };
+  f.ambassador_id.onchange = fill; fill();
+  f.onsubmit = async (e) => { e.preventDefault();
+    const vals = { ambassador_id: f.ambassador_id.value, amount: Math.round(+f.amount.value * 100) / 100, currency: "USD", paid_on: f.paid_on.value, method: f.method.value.trim() || null, note: f.note.value.trim() || null };
+    if (!(vals.amount > 0)) return toast("Type the amount you paid", 1);
+    const o = owedOf(vals.ambassador_id);
+    if (vals.amount - o > 0.004 && !confirm(`That's more than the ${money(Math.max(o, 0), "USD")} owed. Save it anyway?`)) return;
+    await busy(f.querySelector("button"), async () => ok(await db.from("commission_payouts").insert(vals)), "Payment saved"); dlg.close(); refresh(); };
 }
 function wireSaleForm() {
   const f = document.getElementById("sf"), who = document.getElementById("who");
