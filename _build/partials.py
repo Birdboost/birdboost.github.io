@@ -27,7 +27,21 @@ def foot(root):
   </div>
   <div class="fine"><span>© <span data-year>2026</span> Birdboost · Christian sportswear, Zimbabwe</span><span class="legal-links"><a href="{root}privacy/">Privacy Policy</a><a href="{root}terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">Play by faith.</span></div>
 </div></footer>'''
-HEAD='''<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+HEAD='''<meta name="color-scheme" content="dark">
+<meta property="og:site_name" content="Birdboost">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://birdboost.github.io/assets/share.jpg">
+<meta property="og:image:secure_url" content="https://birdboost.github.io/assets/share.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Birdboost Righteous tees in green, grey and nude. Play by faith.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://birdboost.github.io/assets/share.jpg">
+<noscript><style>.rv{opacity:1!important;transform:none!important}.reveal-img{clip-path:none!important}.reveal-img img{transform:none!important}</style></noscript>
+<script>/* Safety net: if the page's scripts fail on an older phone, show everything instead of a blank page. */
+setTimeout(function(){if(!window.BB){var s=document.createElement('style');s.textContent='.rv{opacity:1!important;transform:none!important}.reveal-img{clip-path:none!important}.reveal-img img{transform:none!important}';document.head.appendChild(s)}},3000);</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'''
 PAGES=[('home.html','index.html','','home'),('nest.html','nest/index.html','../','shop'),('piece.html','nest/piece/index.html','../../','shop'),
        ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events'),

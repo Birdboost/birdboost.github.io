@@ -1,5 +1,5 @@
 /* Birdboost shop pieces shared by the Nest and piece pages: order drawer, size sheet, zoom, selectors. */
-dialog{border:0;padding:0;color:var(--ink);background:#111211;max-height:100dvh;max-width:100vw}
+dialog{border:0;padding:0;color:var(--ink);background:#111211;max-height:100vh;max-height:100dvh;max-width:100vw}
 dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 .x{width:44px;height:44px;border-radius:50%;border:0;background:none;color:var(--ink);font-size:26px;line-height:1;cursor:pointer;flex:none}
 .x:hover{background:#ffffff12}
@@ -32,7 +32,7 @@ dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-fil
 @media(max-width:420px){.seg.four{grid-template-columns:1fr 1fr}}
 
 /* the order drawer */
-.drawer{margin:0 0 0 auto;height:100dvh;max-height:100dvh;width:min(480px,100vw);border-left:1px solid #ffffff14}
+.drawer{margin:0 0 0 auto;height:100vh;height:100dvh;max-height:100vh;max-height:100dvh;width:min(480px,100vw);border-left:1px solid #ffffff14}
 .drawer[open]{animation:slide .45s var(--ease)}
 @keyframes slide{from{transform:translateX(40px);opacity:0}}
 .drawer .in{display:flex;flex-direction:column;height:100%}
@@ -68,11 +68,11 @@ dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-fil
 .empty-o{padding:40px 0;text-align:center;color:var(--mute)}
 
 /* bottom sheet (Find my size) */
-.sheet{width:min(560px,100vw);margin:auto auto 0;max-height:92dvh;border-top:1px solid #ffffff1f}
+.sheet{width:min(560px,100vw);margin:auto auto 0;max-height:92vh;max-height:92dvh;border-top:1px solid #ffffff1f}
 @media(min-width:761px){.sheet{margin:auto;border:1px solid #ffffff1f}}
 .sheet[open]{animation:rise .4s var(--ease)}
 @keyframes rise{from{transform:translateY(30px);opacity:0}}
-.sheet-in{display:flex;flex-direction:column;max-height:92dvh}
+.sheet-in{display:flex;flex-direction:column;max-height:92vh;max-height:92dvh}
 .sheet header{display:flex;justify-content:space-between;align-items:start;gap:10px;padding:20px 14px 12px 22px;border-bottom:1px solid var(--line)}
 .sheet header h2{font:400 30px/1 var(--display);text-transform:uppercase;margin-top:6px}
 .fms{display:grid;gap:18px;padding:18px 22px calc(22px + env(safe-area-inset-bottom));overflow:auto}
@@ -95,8 +95,8 @@ dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-fil
 .eyebrow-s{font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
 
 /* full-screen zoom */
-.zoom{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;background:#050505;touch-action:none;overflow:hidden;cursor:grab}
-.zoom img{position:absolute;left:50%;top:50%;max-width:none;width:min(100vw,calc(100dvh * 333 / 385));transform-origin:0 0;user-select:none;-webkit-user-drag:none}
+.zoom{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;background:#050505;touch-action:none;overflow:hidden;cursor:grab}
+.zoom img{position:absolute;left:50%;top:50%;max-width:none;width:min(100vw,calc(100vh * 333 / 385));width:min(100vw,calc(100dvh * 333 / 385));transform-origin:0 0;user-select:none;-webkit-user-drag:none}
 .zoom .zx{position:absolute;right:14px;top:calc(14px + env(safe-area-inset-top));width:48px;height:48px;border-radius:50%;border:0;background:#1a1a1acc;color:var(--ink);font-size:26px;cursor:pointer;z-index:2}
 .zoom .zc{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;z-index:2}
 .zoom .zc button{width:48px;height:48px;border-radius:50%;border:1px solid #ffffff30;background:#1a1a1acc;color:var(--ink);font-size:22px;cursor:pointer}
