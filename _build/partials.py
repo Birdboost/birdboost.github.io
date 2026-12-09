@@ -42,7 +42,7 @@ HEAD='''<meta name="color-scheme" content="dark">
 <script>/* Safety net: if the page's scripts fail on an older phone, show everything instead of a blank page. */
 setTimeout(function(){if(!window.BB){var s=document.createElement('style');s.textContent='.rv{opacity:1!important;transform:none!important}.reveal-img{clip-path:none!important}.reveal-img img{transform:none!important}';document.head.appendChild(s)}},3000);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'''
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>'''
 PAGES=[('home.html','index.html','','home'),('nest.html','nest/index.html','../','shop'),('piece.html','nest/piece/index.html','../../','shop'),
        ('flock.html','flock/index.html','../','amb'),('share.html','flock/share/index.html','../../','amb'),('events.html','events/index.html','../','events'),
        ('privacy.html','privacy/index.html','../','legal'),('terms.html','terms/index.html','../','legal')]
