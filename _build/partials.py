@@ -19,13 +19,13 @@ def foot(root):
     home=root or './'
     return f'''<footer class="foot" id="contact"><div class="wrap">
   <div class="cols">
-    <div><div class="big">Birdboost</div><p>Faith-driven clothing and community from Zimbabwe. Questions or collaborations? Message us on Instagram.</p>
+    <div><div class="big">Birdboost</div><p>Christian sportswear and apparel from Zimbabwe, made for athletes who play by faith. Questions, team kits or collaborations? Message us on Instagram.</p>
       <a class="btn o" href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">@birdboost_impact</a></div>
     <div><h4>Explore</h4><a href="{home}">Home</a><a href="{root}nest/">The Nest</a><a href="{root}events/">Events</a><a href="{home}#story">Our story</a><a href="{home}#early-birds">Early Birds</a></div>
     <div><h4>The Flock</h4><a href="{home}#seen">Seen in the Flock</a><a href="{root}flock/share/">Share your fit</a><a href="{root}flock/">Become an ambassador</a><a href="{root}portal/">Ambassador log in</a></div>
     <div><h4>Follow</h4><a href="https://www.instagram.com/birdboost_impact" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@official_birdboost.inc" target="_blank" rel="noopener">TikTok</a></div>
   </div>
-  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Faith-driven clothing and community, Zimbabwe</span><span class="legal-links"><a href="{root}privacy/">Privacy Policy</a><a href="{root}terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">God made me.</span></div>
+  <div class="fine"><span>© <span data-year>2026</span> Birdboost · Christian sportswear, Zimbabwe</span><span class="legal-links"><a href="{root}privacy/">Privacy Policy</a><a href="{root}terms/">Terms &amp; Conditions</a></span><span class="serif" style="font-size:17px">Play by faith.</span></div>
 </div></footer>'''
 HEAD='''<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">'''
