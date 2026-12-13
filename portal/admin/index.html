@@ -20,6 +20,10 @@
 .kpi span{font-size:13px;color:var(--mute)}
 td .btn{margin:2px 0}
 .linkish{background:none;border:0;padding:0;color:var(--ink);font:inherit;font-weight:700;cursor:pointer;text-align:left;text-decoration:underline;text-decoration-color:#555;text-underline-offset:3px}
+.pbar{display:flex;height:8px;background:#262626;border-radius:9px;overflow:hidden}
+.pbar i{display:block;height:100%}.pbar .d,.plegend .d{background:var(--g2,#3fbf5a)}.pbar .s,.plegend .s{background:#5aa9ff}.pbar .o,.plegend .o{background:#e7b43a}
+.plegend{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:6px;color:var(--mute)}.plegend span{display:inline-flex;align-items:center;gap:5px}.plegend b{color:var(--ink,#fff)}
+.plegend i{width:9px;height:9px;border-radius:3px;background:#444;display:inline-block}
 .who{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .who div{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:6px;font-size:14px}
 .mini3d{width:100%;max-width:260px}
@@ -197,7 +201,7 @@ let db, user, tab = location.hash.slice(1) || "overview", ebReady = false;
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboost.github.io/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
-let shopReady = false, worldReady = false, commReady = false;
+let shopReady = false, worldReady = false, commReady = false, progReady = false;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -296,6 +300,9 @@ async function loadAll() {
   const cpo = await db.from("commission_payouts").select("*").order("paid_on", { ascending: false });
   commReady = !cpo.error; D.payouts = commReady ? cpo.data || [] : [];
   if (commReady && !TABS.some(([k]) => k === "commission")) TABS.splice(TABS.findIndex(([k]) => k === "sales") + 1, 0, ["commission", "Commission"]);
+  // Task and campaign progress (once update-10 has been run).
+  const [tpg, cpg] = await Promise.all([db.from("task_progress").select("*"), db.from("campaign_progress").select("*")]);
+  progReady = !tpg.error; D.task_progress = progReady ? tpg.data || [] : []; D.campaign_progress = cpg.error ? [] : cpg.data || [];
   // Applications, content and campaigns (once update-05 has been run).
   const [ap, sb, cp, cpp, rc] = await Promise.all([t("applications"), t("submissions"), t("campaigns"), db.from("campaign_people").select("*"), t("received", "received_on")]);
   worldReady = !ap.error && !sb.error && !cp.error;
@@ -699,16 +706,67 @@ const TASK_FIELDS = [
   { k: "link", label: "Link (optional)", type: "url", hint: "Photos to use, a post to share, etc." },
   { k: "due_date", label: "Due date (optional)", type: "date" },
 ];
+// Extra detail (update 10)
+const DETAIL_FIELDS = [
+  { k: "steps", label: "Steps (one per line)", type: "textarea", full: true, ph: "Take a photo wearing the tee\nPost it on your story\nTag @birdboost_impact", hint: "Ambassadors tick these off as they go, and you can see how far each one has got." },
+  { k: "reward", label: "Reward (optional)", ph: "e.g. Free cap for the first 5 done", hint: "What they get for doing it." },
+  { k: "proof_hint", label: "What to send back (optional)", ph: "e.g. A link to your post" },
+];
+const taskFields = () => progReady ? [...TASK_FIELDS, ...DETAIL_FIELDS, { k: "image_file", label: "Photo for the task (optional)", type: "file", accept: "image/*" }] : TASK_FIELDS;
+async function saveTask(f, t) {
+  const vals = readForm(f, taskFields());
+  if (f.image_file && f.image_file.files[0]) vals.image_url = await upload(f.image_file.files[0]);
+  if (f.rm_image && f.rm_image.checked) vals.image_url = null;
+  ok(t ? await db.from("tasks").update(vals).eq("id", t.id) : await db.from("tasks").insert(vals));
+}
+const stepList = (txt) => String(txt || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+// Where each active ambassador is with a task or campaign.
+function progressOf(kind, id, aid) {
+  const p = (kind === "task" ? D.task_progress : D.campaign_progress).find((x) => (kind === "task" ? x.task_id : x.campaign_id) === id && x.ambassador_id === aid);
+  const done = kind === "task" ? D.task_done.find((d) => d.task_id === id && d.ambassador_id === aid) : D.campaign_people.find((c) => c.campaign_id === id && c.ambassador_id === aid && c.status === "done");
+  const state = done ? "done" : p && p.started_at ? "started" : p && p.opened_at ? "opened" : "none";
+  return { state, p, done, when: done ? (done.done_at || done.updated_at) : p ? (p.started_at && state === "started" ? p.updated_at : p.opened_at) : null };
+}
+function progressCounts(kind, id) {
+  const ids = new Set(D.ambassadors.filter((a) => a.is_active !== false).map((a) => a.id));
+  (kind === "task" ? D.task_done.filter((d) => d.task_id === id) : D.campaign_people.filter((c) => c.campaign_id === id && c.status === "done")).forEach((x) => ids.add(x.ambassador_id));
+  const c = { none: 0, opened: 0, started: 0, done: 0, total: 0 };
+  ids.forEach((aid) => { if (!byId(D.ambassadors, aid)) return; c[progressOf(kind, id, aid).state]++; c.total++; });
+  return c;
+}
+const PROG_PILL = { done: '<span class="pill g">✓ Done</span>', started: '<span class="pill blue">Started</span>', opened: '<span class="pill warn">Opened</span>', none: '<span class="pill">Not opened yet</span>' };
+function progressBar(c) {
+  const w = (n) => c.total ? (n / c.total * 100).toFixed(1) + "%" : "0%";
+  return `<div class="pbar" role="img" aria-label="${c.done} done, ${c.started} started, ${c.opened} opened, ${c.none} not opened"><i class="d" style="width:${w(c.done)}"></i><i class="s" style="width:${w(c.started)}"></i><i class="o" style="width:${w(c.opened)}"></i></div>
+    <div class="plegend small"><span><i class="d"></i><b>${c.done}</b> done</span><span><i class="s"></i><b>${c.started}</b> started</span><span><i class="o"></i><b>${c.opened}</b> opened</span><span><i></i><b>${c.none}</b> not opened</span></div>`;
+}
+function progressDialog(kind, id) {
+  const item = byId(kind === "task" ? D.tasks : D.campaigns, id), steps = stepList(item.steps);
+  const ids = [...new Set([...D.ambassadors.filter((a) => a.is_active !== false).map((a) => a.id),
+    ...(kind === "task" ? D.task_done.filter((d) => d.task_id === id) : D.campaign_people.filter((c) => c.campaign_id === id && c.status === "done")).map((x) => x.ambassador_id)])];
+  const order = { done: 0, started: 1, opened: 2, none: 3 };
+  const rows = ids.map((aid) => ({ a: byId(D.ambassadors, aid), ...progressOf(kind, id, aid) })).filter((r) => r.a).sort((x, y) => order[x.state] - order[y.state] || x.a.full_name.localeCompare(y.a.full_name));
+  openDlg(item.title, `<p class="small mute">Who has opened, started and finished this ${kind}. It updates each time an ambassador opens it, starts it or ticks off a step.</p>
+    ${progressBar(progressCounts(kind, id))}
+    <div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>Ambassador</th><th>Where they are</th>${steps.length ? "<th>Steps</th>" : ""}<th>When</th></tr></thead><tbody>
+    ${rows.map((r) => { const sd = (r.p && r.p.steps_done || []).filter((i) => i < steps.length);
+      return `<tr><td class="lead"><b>${esc(r.a.full_name)}</b></td><td>${PROG_PILL[r.state]}${kind === "task" && r.done && safeUrl(r.done.proof_link) ? ` <a class="small" href="${esc(r.done.proof_link)}" target="_blank" rel="noopener">See post</a>` : ""}</td>
+      ${steps.length ? `<td class="small">${r.state === "done" ? `${steps.length} of ${steps.length}` : `${sd.length} of ${steps.length}`}${sd.length && r.state !== "done" ? `<div class="mute">${sd.map((i) => "✓ " + esc(steps[i])).join("<br>")}</div>` : ""}</td>` : ""}
+      <td class="small mute">${r.when ? fmt(r.when) : "—"}</td></tr>`; }).join("") || `<tr><td colspan="4" class="mute">No active ambassadors yet.</td></tr>`}</tbody></table></div>`);
+}
 function vTasks(v) {
   const total = D.ambassadors.filter((a) => a.is_active !== false).length;
   const card = (t) => {
       const done = D.task_done.filter((d) => d.task_id === t.id);
+      const legacy = `        <div style="margin:6px 0"><div class="small"><b>${done.length}</b> of ${total} active ambassadors done</div><div style="height:6px;background:#222;border-radius:9px;margin-top:6px;overflow:hidden" role="presentation"><div style="height:100%;width:${total ? Math.min(100, Math.round(done.length / total * 100)) : 0}%;background:var(--g)"></div></div></div>
+        ${done.length ? `<details><summary class="small">See who</summary><div class="who">${done.map((d) => { const a = byId(D.ambassadors, d.ambassador_id);
+          return `<div><span>${esc(a ? a.full_name : "Removed")}</span><span class="mute">${fmt(d.done_at)}</span>${safeUrl(d.proof_link) ? `<a href="${esc(d.proof_link)}" target="_blank" rel="noopener">See post</a>` : ""}</div>`; }).join("")}</div></details>` : ""}`;
       return `<article class="card"><div class="row" style="justify-content:space-between"><h3>${esc(t.title)}</h3>
         <div class="row">${t.is_open ? '<span class="pill g">Open</span>' : '<span class="pill">Closed</span>'}${t.due_date ? `<span class="pill warn">Due ${fmt(t.due_date, false)}</span>` : ""}</div></div>
+        ${t.image_url ? `<img src="${esc(t.image_url)}" alt="" style="width:100%;aspect-ratio:16/7;object-fit:cover;margin:6px 0;border-radius:10px">` : ""}
         ${t.details ? `<p class="brief small">${esc(t.details)}</p>` : ""}${safeUrl(t.link) ? `<p class="small"><a href="${esc(t.link)}" target="_blank" rel="noopener">${esc(t.link)}</a></p>` : ""}
-        <div style="margin:6px 0"><div class="small"><b>${done.length}</b> of ${total} active ambassadors done</div><div style="height:6px;background:#222;border-radius:9px;margin-top:6px;overflow:hidden" role="presentation"><div style="height:100%;width:${total ? Math.min(100, Math.round(done.length / total * 100)) : 0}%;background:var(--g)"></div></div></div>
-        ${done.length ? `<details><summary class="small">See who</summary><div class="who">${done.map((d) => { const a = byId(D.ambassadors, d.ambassador_id);
-          return `<div><span>${esc(a ? a.full_name : "Removed")}</span><span class="mute">${fmt(d.done_at)}</span>${safeUrl(d.proof_link) ? `<a href="${esc(d.proof_link)}" target="_blank" rel="noopener">See post</a>` : ""}</div>`; }).join("")}</div></details>` : ""}
+        ${stepList(t.steps).length ? `<p class="small"><b>${stepList(t.steps).length} steps</b>${t.reward ? ` · Reward: ${esc(t.reward)}` : ""}</p>` : t.reward ? `<p class="small">Reward: ${esc(t.reward)}</p>` : ""}
+        ${progReady ? `<div style="margin:8px 0">${progressBar(progressCounts("task", t.id))}</div><button class="btn sm g" data-tprog="${t.id}">See who</button>` : legacy}
         <div class="row" style="margin-top:10px"><button class="btn sm" data-edit="${t.id}">Edit</button>
           <button class="btn sm" data-toggle="${t.id}">${t.is_open ? "Close task" : "Reopen"}</button><button class="btn bad sm" data-del="${t.id}">Delete</button></div></article>`; };
   const open = D.tasks.filter((t) => t.is_open), closed = D.tasks.filter((t) => !t.is_open);
@@ -717,18 +775,19 @@ function vTasks(v) {
       : `<div class="empty"><h3>No open tasks</h3><p>Post a task, like “Share the drop teaser on your story”, and every active ambassador sees it. They mark it done and can add a link to their post.</p></div>`}
     ${closed.length ? `<details class="section-gap"><summary><h3 style="display:inline">Closed tasks (${closed.length})</h3></summary><div class="cards" style="margin-top:12px">${closed.map(card).join("")}</div></details>` : ""}`;
   document.getElementById("add").onclick = () => {
-    openDlg("Post a task", `<form id="f"><div class="grid2">${fieldsHtml(TASK_FIELDS)}</div><button class="btn g">Post to all ambassadors</button></form>`);
+    openDlg("Post a task", `<form id="f"><div class="grid2">${fieldsHtml(taskFields())}</div><button class="btn g">Post to all ambassadors</button></form>`);
     document.getElementById("f").onsubmit = async (e) => { e.preventDefault(); const f = e.target;
-      await busy(f.querySelector("button"), async () => ok(await db.from("tasks").insert(readForm(f, TASK_FIELDS))), "Task posted"); dlg.close(); refresh(); };
+      await busy(f.querySelector("button"), () => saveTask(f), "Task posted"); dlg.close(); refresh(); };
   };
   v.querySelectorAll("[data-toggle]").forEach((b) => b.onclick = async () => { const t = byId(D.tasks, b.dataset.toggle);
     await busy(b, async () => ok(await db.from("tasks").update({ is_open: !t.is_open }).eq("id", t.id))); refresh(); });
   v.querySelectorAll("[data-del]").forEach((b) => b.onclick = async () => { if (!confirm("Delete this task and everyone's progress on it?")) return;
     await busy(b, async () => ok(await db.from("tasks").delete().eq("id", b.dataset.del)), "Deleted"); refresh(); });
   v.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => { const t = byId(D.tasks, b.dataset.edit);
-    openDlg("Edit task", `<form id="f"><div class="grid2">${fieldsHtml(TASK_FIELDS, t)}</div><button class="btn g">Save</button></form>`);
+    openDlg("Edit task", `<form id="f"><div class="grid2">${fieldsHtml(taskFields(), t)}</div>${t.image_url ? '<label class="check"><input type="checkbox" name="rm_image"> Remove the photo</label>' : ""}<button class="btn g">Save</button></form>`);
     document.getElementById("f").onsubmit = async (e) => { e.preventDefault();
-      await busy(e.target.querySelector("button"), async () => ok(await db.from("tasks").update(readForm(e.target, TASK_FIELDS)).eq("id", t.id)), "Saved"); dlg.close(); refresh(); }; });
+      await busy(e.target.querySelector("button"), () => saveTask(e.target, t), "Saved"); dlg.close(); refresh(); }; });
+  v.querySelectorAll("[data-tprog]").forEach((b) => b.onclick = () => progressDialog("task", b.dataset.tprog));
 }
 
 // ================= EVENTS =================
@@ -1107,25 +1166,29 @@ const CAMP_FIELDS = [
   { k: "ends_on", label: "Ends", type: "date" },
   { k: "is_active", label: "Running now (ambassadors see it)", type: "check", def: true },
 ];
+const campFields = () => progReady ? [...CAMP_FIELDS.slice(0, 2), ...DETAIL_FIELDS, { k: "link", label: "Link (optional)", type: "url", hint: "Photos to use, a song, a post to share..." }, ...CAMP_FIELDS.slice(2)] : CAMP_FIELDS;
 function vCampaigns(v) {
   const card = (c) => { const ppl = D.campaign_people.filter((p) => p.campaign_id === c.id), posts = D.submissions.filter((s) => s.campaign_id === c.id);
     return `<article class="card">${c.cover_image ? `<img src="${esc(c.cover_image)}" alt="" style="width:100%;aspect-ratio:16/7;object-fit:cover;margin-bottom:10px">` : ""}
       <div class="row" style="justify-content:space-between"><h3>${esc(c.title)}</h3>${c.is_active ? '<span class="pill g">Running</span>' : '<span class="pill">Ended</span>'}</div>
       <p class="small">${[c.hashtag && esc(c.hashtag), c.starts_on && fmt(c.starts_on, false), c.ends_on && "to " + fmt(c.ends_on, false)].filter(Boolean).join(" · ")}</p>
+      ${stepList(c.steps).length || c.reward ? `<p class="small">${[stepList(c.steps).length && `<b>${stepList(c.steps).length} steps</b>`, c.reward && "Reward: " + esc(c.reward)].filter(Boolean).join(" · ")}</p>` : ""}
       <p class="small">${ppl.length} ambassador${ppl.length === 1 ? "" : "s"} in it · ${ppl.filter((p) => p.status === "done").length} finished · ${posts.length} post${posts.length === 1 ? "" : "s"} (${posts.filter((s) => s.status === "pending").length} waiting)</p>
-      <div class="row"><button class="btn g sm" data-cppl="${c.id}">Who's in it</button><button class="btn sm" data-cedit="${c.id}">Edit</button><button class="btn bad sm" data-cdel="${c.id}">Delete</button></div></article>`; };
+      ${progReady && c.is_active ? `<div style="margin:8px 0">${progressBar(progressCounts("campaign", c.id))}</div>` : ""}
+      <div class="row">${progReady ? `<button class="btn g sm" data-cprog="${c.id}">Progress</button>` : ""}<button class="btn ${progReady ? "" : "g "}sm" data-cppl="${c.id}">Who's in it</button><button class="btn sm" data-cedit="${c.id}">Edit</button><button class="btn bad sm" data-cdel="${c.id}">Delete</button></div></article>`; };
   v.innerHTML = `<div class="bar"><h2>Campaigns</h2><button class="btn g" id="addc">+ New campaign</button></div>
     <p class="mute">A campaign is a brief for the Flock: what to wear, what to post, which hashtag. Ambassadors see running campaigns on their home page and can post for them.</p>
     ${D.campaigns.length ? `<div class="cards two">${D.campaigns.map(card).join("")}</div>` : `<div class="empty"><h3>No campaigns yet</h3><p>Start one with a short brief and a hashtag. Then choose who's in it.</p></div>`}`;
   document.getElementById("addc").onclick = () => editCampaign();
   v.querySelectorAll("[data-cedit]").forEach((b) => b.onclick = () => editCampaign(byId(D.campaigns, b.dataset.cedit)));
   v.querySelectorAll("[data-cppl]").forEach((b) => b.onclick = () => campaignPeople(b.dataset.cppl));
+  v.querySelectorAll("[data-cprog]").forEach((b) => b.onclick = () => progressDialog("campaign", b.dataset.cprog));
   v.querySelectorAll("[data-cdel]").forEach((b) => b.onclick = async () => { if (!confirm("Delete this campaign? Posts made for it are kept.")) return;
     await busy(b, async () => ok(await db.from("campaigns").delete().eq("id", b.dataset.cdel)), "Deleted"); refresh(); });
 }
 function editCampaign(c) {
-  openDlg(c ? "Edit campaign" : "New campaign", `<form id="f"><div class="grid2">${fieldsHtml(CAMP_FIELDS, c || {})}</div>${c && c.cover_image ? '<label class="check"><input type="checkbox" name="rm_cover"> Remove cover photo</label>' : ""}<button class="btn g">${c ? "Save" : "Start campaign"}</button></form>`);
-  document.getElementById("f").onsubmit = async (e) => { e.preventDefault(); const f = e.target, vals = readForm(f, CAMP_FIELDS);
+  openDlg(c ? "Edit campaign" : "New campaign", `<form id="f"><div class="grid2">${fieldsHtml(campFields(), c || {})}</div>${c && c.cover_image ? '<label class="check"><input type="checkbox" name="rm_cover"> Remove cover photo</label>' : ""}<button class="btn g">${c ? "Save" : "Start campaign"}</button></form>`);
+  document.getElementById("f").onsubmit = async (e) => { e.preventDefault(); const f = e.target, vals = readForm(f, campFields());
     if (vals.hashtag && !vals.hashtag.startsWith("#")) vals.hashtag = "#" + vals.hashtag.replace(/\s+/g, "");
     await busy(f.querySelector("button"), async () => {
       if (f.cover_file.files[0]) vals.cover_image = await upload(f.cover_file.files[0]);

@@ -292,3 +292,13 @@ Until step 1 is done, sign-ups still arrive by email (Formspree), without a welc
 - **Commission** in the admin menu shows each ambassador's earned, paid and owed. When you pay someone, press **Mark as paid**. It fills in the full amount owed; change it if you paid part. Add how you paid (EcoCash, cash...) if you like.
 - Paid the wrong amount? Delete it under **Payments you've made** and record it again.
 - The Overview page tells you when commission is owed.
+
+---
+
+## Detailed tasks and campaigns, with progress (update 10)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-10-task-detail.sql`, and press **Run**. You should see **Detailed tasks and campaigns are ready**. It's safe to run again.
+
+- When you post or edit a task or campaign you can now add **Steps** (one per line), a **Reward**, **What to send back**, and a photo (tasks) or a link (campaigns).
+- Ambassadors tap a task or campaign to open it, press **Start**, tick off the steps as they go, and mark it done.
+- In the admin page each task and campaign shows a bar: done, started, opened and not opened. Press **See who** (tasks) or **Progress** (campaigns) to see where each ambassador is, which steps they've ticked, and when.
