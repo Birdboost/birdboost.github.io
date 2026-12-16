@@ -1,6 +1,6 @@
 # Birdboost
 
-The Birdboost website, live at birdboost.github.io.
+The Birdboost website, live at birdboostinc.com.
 
 * `index.html`: the home page, "Enter the Flock". Old application links (with `?src=`, `?ref=` and so on) are forwarded to the application page, and links with `?code=` go to the shop with the code filled in.
 * `nest/`: the Nest, the shop. Customers place orders on the site; Birdboost contacts them to arrange delivery and payment.

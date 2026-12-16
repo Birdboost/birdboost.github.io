@@ -2,8 +2,8 @@
 
 The Flock portal has two parts:
 
-- **Ambassador portal**: `https://birdboost.github.io/portal/`. Ambassadors type their access code to see tasks, events, the preview store (in 3D) and the WhatsApp group.
-- **Admin page**: `https://birdboost.github.io/portal/admin/`. The Birdboost team logs in with an email and password to manage everything.
+- **Ambassador portal**: `https://birdboostinc.com/portal/`. Ambassadors type their access code to see tasks, events, the preview store (in 3D) and the WhatsApp group.
+- **Admin page**: `https://birdboostinc.com/portal/admin/`. The Birdboost team logs in with an email and password to manage everything.
 
 The pages are hosted on GitHub Pages, like the application page. The data (ambassadors, codes, tasks, events, merch, sales) is stored in **Supabase**, a free online database. You set it up once. It takes about 15 minutes.
 
@@ -44,7 +44,7 @@ The pages are hosted on GitHub Pages, like the application page. The data (ambas
    - the **anon public** key, which is a long text starting with `eyJ`. On newer screens it's called the **publishable** key and starts with `sb_publishable_`.
    **Don't** copy the `service_role` or **secret** key. That one must never go on the website.
 3. Either send those two values to Claude in the project thread and Claude puts them in, or do it yourself:
-   1. On GitHub, open the `birdboost.github.io` repository, then the `portal` folder, then `config.js`.
+   1. On GitHub, open the `birdboostinc.com` repository, then the `portal` folder, then `config.js`.
    2. Press the **pencil** icon to edit.
    3. Replace `PASTE_PROJECT_URL_HERE` with your Project URL, and `PASTE_ANON_KEY_HERE` with the key. Keep the quote marks.
    4. Press **Commit changes**, then **Commit changes** again.
@@ -52,7 +52,7 @@ The pages are hosted on GitHub Pages, like the application page. The data (ambas
 
 ## Step 5. Log in and set up
 
-1. Open `https://birdboost.github.io/portal/admin/` and log in with the email and password from Step 3.
+1. Open `https://birdboostinc.com/portal/admin/` and log in with the email and password from Step 3.
 2. Go to **Settings**:
    - Paste the **WhatsApp group invite link**. In WhatsApp, open the group, tap its name, tap **Invite via link**, then **Copy link**.
    - Write a short welcome message for ambassadors if you want one.
@@ -105,7 +105,7 @@ Ambassadors can pre-order pieces marked **Pre-order open**. You see the requests
 
 ## The Nest (the shop on the website)
 
-The website has a shop called **the Nest** at `birdboost.github.io/nest/`. Customers pick a piece, a size and how many, then place their order on the website with their name, phone number, city, and delivery or collection. **Nobody pays on the website.** They see an order reference like `BB-F6370` and the message that Birdboost will contact them. You then contact them to confirm stock, delivery and payment.
+The website has a shop called **the Nest** at `birdboostinc.com/nest/`. Customers pick a piece, a size and how many, then place their order on the website with their name, phone number, city, and delivery or collection. **Nobody pays on the website.** They see an order reference like `BB-F6370` and the message that Birdboost will contact them. You then contact them to confirm stock, delivery and payment.
 
 ### Where orders arrive
 
@@ -143,7 +143,7 @@ Move each order along: **New**, **Confirmed**, **Paid**, **Sent or collected**, 
 
 ### Ambassador links, discount and commission
 
-* Every ambassador can copy their **Nest link** from their dashboard. It looks like `birdboost.github.io/nest/?code=BIGBIRD7`. Anyone who opens it has that code filled in at checkout.
+* Every ambassador can copy their **Nest link** from their dashboard. It looks like `birdboostinc.com/nest/?code=BIGBIRD7`. Anyone who opens it has that code filled in at checkout.
 * Under **Settings** you can set a **discount %** for customers who use an ambassador code. Leave it empty to agree the discount with the customer yourself.
 * Under **Settings** you can set a **commission per piece**. Ambassadors then see what they've earned on their dashboard, worked out from the sales you record.
 
@@ -274,7 +274,7 @@ Early Birds is the free customer list. Anyone can join on the website (home page
 - **Early Birds welcome discount (%)**: 10 to start. Leave empty for no discount.
 
 **Tracking links.** In the admin page open **Early Birds**, then **Tracking links**:
-- Each ambassador has a link like `https://birdboost.github.io/?code=THEIRCODE`. People who arrive on it are credited to that ambassador when they join Early Birds or order, even if they pay with their welcome code.
+- Each ambassador has a link like `https://birdboostinc.com/?code=THEIRCODE`. People who arrive on it are credited to that ambassador when they join Early Birds or order, even if they pay with their welcome code.
 - For ads, type a name (like `tiktok-countdown`) and press **Make link**. Sign-ups and orders from that link show the ad's name.
 - **Where they came from** counts the Early Birds and shop orders for each link.
 

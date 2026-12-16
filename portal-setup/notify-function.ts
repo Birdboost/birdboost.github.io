@@ -19,7 +19,7 @@ const URL_ = Deno.env.get("SUPABASE_URL");
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || (() => {
   try { return Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0] || ""; } catch (_) { return ""; }
 })();
-const SUBJECT = "https://birdboost.github.io";
+const SUBJECT = "https://birdboostinc.com";
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",

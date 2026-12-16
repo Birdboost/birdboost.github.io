@@ -9,10 +9,10 @@
 --     first order, and a button to join the Birdboost WhatsApp Channel.
 --     You see everyone who joined in the admin page under "Early Birds".
 --   * Tracking: if someone arrives on an ambassador's link
---     (birdboost.github.io/?code=THEIRCODE), their sign-up and their order
+--     (birdboostinc.com/?code=THEIRCODE), their sign-up and their order
 --     are credited to that ambassador, even when they pay with their
 --     Early Birds welcome code.
---   * Ad links: birdboost.github.io/?ad=tiktok-countdown (any name you like)
+--   * Ad links: birdboostinc.com/?ad=tiktok-countdown (any name you like)
 --     marks sign-ups and orders with the ad they came from.
 --   * The Flock (ambassadors) is not touched. Early Birds is separate.
 -- =====================================================================
