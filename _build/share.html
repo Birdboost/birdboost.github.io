@@ -37,6 +37,28 @@
 .done{border-top:1px solid var(--line);padding-top:30px}
 .done h2{font:400 56px/.9 var(--display);text-transform:uppercase;margin-bottom:12px}
 @media(max-width:900px){.sh-intro,.sh-form{grid-column:1/-1;position:static}.sh{padding-top:90px}.drop{aspect-ratio:1}}
+/* ---------- cut-line layer: share your fit ---------- */
+.sh{position:relative;isolation:isolate}
+.sh::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:min(820px,100vh);background:linear-gradient(160deg,#173d1b 0,#0d1f0f 45%,#0a120a 100%);clip-path:polygon(0 0,44% 0,20% 100%,0 100%)}
+.sh-intro h1{font-size:clamp(80px,10vw,160px);line-height:.82;letter-spacing:-.01em}
+.sh-intro h1 .serif{display:block;font-size:1em;padding-left:.3em;color:var(--g)}
+.sh-intro h1{margin-bottom:26px}
+.sh-intro .label{margin-bottom:22px}
+.sh-intro p:not(.mute){padding-left:16px;border-left:2px solid var(--g)}
+.sh-intro ol{border-top:0;display:grid;gap:4px}
+.sh-intro li{grid-template-columns:40px 1fr;align-items:center;border:0;padding:14px 30px 14px 16px;background:#141514;color:#d8d8d0;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+.sh-intro li:nth-child(2){margin-left:14px}.sh-intro li:nth-child(3){margin-left:28px;background:var(--g);color:#06140a}
+.sh-intro li:nth-child(3) .idx{color:#06140a}
+.sh-intro li .idx{color:var(--g2)}
+.drop{border:0;clip-path:var(--cp-l);background:repeating-linear-gradient(115deg,#ffffff08 0 2px,transparent 2px 16px),#101110;box-shadow:inset 0 0 0 1px #ffffff2e;transition:box-shadow .2s,background-color .2s}
+.drop:hover,.drop.over{box-shadow:inset 0 0 0 2px var(--g)}
+.drop .hint b{font-size:44px}
+.drop .hint b::after{content:"";display:block;width:28px;height:16px;margin:12px auto 0;background:linear-gradient(110deg,transparent 18%,var(--g) 18% 38%,transparent 38% 58%,var(--g) 58% 78%,transparent 78%)}
+.drop .chg{clip-path:polygon(8px 0,100% 0,100% 100%,0 100%)}
+.bar{height:4px}
+.or{font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+.done h2{font-size:64px;font-style:italic;color:var(--g)}
+@media(max-width:900px){.sh::before{clip-path:polygon(0 0,70% 0,30% 100%,0 100%)}}
 </style>
 </head>
 <body class="grain" data-bird="solo" data-bird-delay="1200">

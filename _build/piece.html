@@ -34,11 +34,11 @@
 .panel .price{font:400 34px var(--display)}
 .panel .price.soft{font:600 14px var(--sans);color:var(--mute)}
 .panel .lead{font:400 21px/1.35 var(--serif);font-style:italic;color:#e3e3db;margin:0}
-.cols{display:flex;gap:10px;flex-wrap:wrap}
-.cols a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--mute);font-size:12px;width:64px}
-.cols a img{width:64px;height:74px;object-fit:cover;outline:1px solid transparent;outline-offset:2px}
-.cols a[aria-current=true]{color:var(--ink)}
-.cols a[aria-current=true] img{outline-color:var(--ink)}
+.panel .cols{display:flex;gap:10px;flex-wrap:wrap}
+.panel .cols a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--mute);font-size:12px;width:64px}
+.panel .cols a img{width:64px;height:74px;object-fit:cover;outline:1px solid transparent;outline-offset:2px}
+.panel .cols a[aria-current=true]{color:var(--ink)}
+.panel .cols a[aria-current=true] img{outline-color:var(--ink)}
 .sizehead{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 .fmsbtn{background:none;border:0;color:var(--g2);font:600 14px var(--sans);cursor:pointer;padding:6px 0;text-decoration:underline;text-underline-offset:4px}
 .fitnote{font-size:13px;color:var(--mute);margin:8px 0 0}
@@ -87,6 +87,59 @@
   .addrow{position:sticky;bottom:0;z-index:5;margin:0 -20px;padding:12px 20px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 22%)}
   .rel{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 10px}
 }
+/* ---------- cut-line layer: the piece page ---------- */
+.pg{position:relative;isolation:isolate}
+.pg::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:min(900px,100vh);background:linear-gradient(160deg,#173d1b 0,#0d1f0f 45%,#0a120a 100%);clip-path:polygon(0 0,46% 0,22% 100%,0 100%)}
+.crumbs{font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;align-items:center}
+.crumbs span[aria-hidden]{color:var(--g)}
+.crumbs span[aria-hidden]::before{content:"/"}
+.crumbs span[aria-hidden]{font-size:0}.crumbs span[aria-hidden]::before{font-size:12px}
+.gal{gap:14px}
+.gal figure{--k:34px;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));transition:--k .5s var(--ease)}
+.gal figure:first-child{--k:64px}
+.gal figure:hover{--k:56px}
+.gal figure:first-child:hover{--k:90px}
+.gal figure:nth-child(even){margin-left:8%}
+.gal figure:nth-child(odd):not(:first-child){margin-right:8%}
+.gal figcaption{left:auto;right:0;bottom:auto;top:0;background:var(--g);color:#06140a;text-shadow:none;font:800 10px var(--sans);letter-spacing:.14em;padding:8px 12px 8px 20px;clip-path:polygon(10px 0,100% 0,100% 100%,0 100%)}
+.v3d{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.panel{gap:22px;padding-left:clamp(0px,2vw,28px);border-left:1px solid var(--line)}
+.panel .eyebrow-s{display:flex;align-items:center;gap:10px}
+.panel h1{font-size:clamp(56px,6.4vw,104px);line-height:.9;letter-spacing:-.01em}
+.panel .sub{border-bottom:2px solid var(--ink);padding-bottom:18px;align-items:center;font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.panel .price{font-size:36px;background:var(--g);color:#06140a;padding:4px 18px 0;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.panel .price.soft{background:none;color:var(--mute);clip-path:none;font:700 12px var(--mono);padding:0}
+.panel .lead{font:500 18px/1.5 var(--sans);font-style:normal;color:#e3e3db;padding-left:16px;border-left:2px solid var(--g)}
+.panel .cols a img{clip-path:var(--cp-s);outline:0;box-shadow:inset 0 0 0 2px transparent;transition:transform .3s var(--ease)}
+.panel .cols a:hover img{transform:translateY(-3px)}
+.panel .cols a[aria-current=true] img{outline:0}
+.panel .cols a[aria-current=true]{position:relative}
+.panel .cols a[aria-current=true]::after{content:"";position:absolute;left:0;right:0;top:78px;height:3px;background:var(--g);clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+.fmsbtn{color:var(--g2);font:800 12px var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.acc{border-top:2px solid var(--ink)}
+.acc summary{font:700 12px var(--mono);letter-spacing:.14em;gap:10px;transition:color .2s,padding .35s var(--ease)}
+.acc summary:hover{color:var(--g2);padding-left:6px}
+.acc summary::after{content:"";width:14px;height:14px;background:linear-gradient(var(--g),var(--g)) center/100% 2px no-repeat,linear-gradient(var(--g),var(--g)) center/2px 100% no-repeat;transition:transform .35s var(--snap)}
+.acc details[open] summary::after{transform:rotate(135deg)}
+.chart th{font:700 11px var(--mono)}
+.after{background:var(--bg)}
+#seen.after{background:linear-gradient(170deg,#11301a 0,#0b1a0c 60%,#0a120a);padding-bottom:clamp(70px,9vw,120px);margin-top:clamp(70px,9vw,130px)}
+#more.after{padding-bottom:calc(var(--slant) + 80px)}
+.rel{gap:22px}
+.rel a{display:block}
+.rel a:nth-child(even){margin-top:40px}
+.rel img{--k:24px;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));transition:--k .5s var(--ease),opacity .4s;margin-bottom:12px}
+.rel a:hover img{--k:48px;opacity:1}
+.rel b{font:800 14px var(--sans);text-transform:uppercase;letter-spacing:.06em}
+.seenempty{border-top:2px solid var(--ink);border-bottom:0}
+.seenempty p{font:700 22px/1.3 var(--sans);font-style:normal}
+@media(max-width:900px){
+  .pg::before{clip-path:polygon(0 0,70% 0,30% 100%,0 100%);height:70vh}
+  .gal figure:nth-child(n){margin:0}
+  .gal figure,.gal figure:first-child{--k:24px}
+  .panel{border-left:0;padding-left:0}
+  .rel a:nth-child(even){margin-top:30px}
+}
 </style>
 </head>
 <body class="grain" data-bird="solo" data-bird-delay="900">
@@ -95,8 +148,8 @@
 <main class="pg">
   <div class="wrap" id="piece"><div class="missing" id="loading"><p class="mute">Opening the piece…</p></div></div>
 
-  <section class="after" id="seen" hidden aria-labelledby="h-seen">
-    <div class="wrap secthead"><h2 id="h-seen">Seen in <span class="serif">the Flock</span></h2><p id="seensub">This piece, worn by real people.</p></div>
+  <section class="after cut-both" id="seen" hidden aria-labelledby="h-seen">
+    <div class="wrap secthead rv"><h2 id="h-seen">Seen in <span class="serif">the Flock</span></h2><p id="seensub">This piece, worn by real people.</p></div>
     <div class="sf" id="strip"><div class="sf-row"></div></div>
     <div class="wrap"><div class="seenempty" id="seenempty" hidden><p>Nobody has shared a photo in this piece yet. When yours arrives, post it with #SeenInTheFlock.</p><a class="btn o" href="../../flock/share/">Share your fit</a></div></div>
   </section>

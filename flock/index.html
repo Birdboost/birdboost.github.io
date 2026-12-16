@@ -24,7 +24,7 @@
 <script>/* Safety net: if the page's scripts fail on an older phone, show everything instead of a blank page. */
 setTimeout(function(){if(!window.BB){var s=document.createElement('style');s.textContent='.rv{opacity:1!important;transform:none!important}.reveal-img{clip-path:none!important}.reveal-img img{transform:none!important}';document.head.appendChild(s)}},3000);</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Instrument+Serif:ital@0;1&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet"></noscript>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,75..100,400..800;1,75..100,400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,75..100,400..800;1,75..100,400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="../assets/bb.css">
 <style>
 /* VOICE: loud streetwear drop poster, warm faith-centred welcome underneath.
@@ -173,7 +173,106 @@ html:not(.is-me) [data-me-show]{display:none!important}
 .is-me .fhero h1{font-size:clamp(54px,8vw,120px);max-width:none}
 .meback{border:1px solid #3fae3a66;background:#0f2410;border-radius:16px;padding:16px 18px;margin-bottom:22px}
 .foot{text-align:left}
-@media(max-width:860px){.fhero{padding-top:168px;min-height:0;padding-bottom:64px}}
+@media(max-width:860px){.fhero{padding-top:168px;min-height:0;padding-bottom:calc(var(--slant) + 50px)}}
+/* =====================================================================
+   JOIN THE FLOCK · cut-line layer. A drop poster: hero on a forest wedge,
+   a paper sheet of perks cut in on the angle, chevron steps, a cut form.
+   ===================================================================== */
+.fhero{background:var(--bg);isolation:isolate;padding-bottom:calc(var(--slant) + 60px)}
+.fhero::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(160deg,#173d1b 0,#0d1f0f 45%,#0a120a 100%);clip-path:polygon(86% 0,100% 0,100% 100%,64% 100%)}
+.fhero::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--g);clip-path:polygon(86% 0,calc(86% + 2px) 0,calc(64% + 2px) 100%,64% 100%)}
+.fhero .k{margin-bottom:28px;font:700 12px/1 var(--mono);letter-spacing:.18em;text-transform:uppercase;color:var(--g2)}
+.fhero .k::before{width:22px;height:12px;opacity:1;background:linear-gradient(110deg,transparent 18%,var(--g) 18% 38%,transparent 38% 58%,var(--g) 58% 78%,transparent 78%)}
+.fhero h1{font-size:clamp(78px,13vw,210px);line-height:.82;letter-spacing:-.015em}
+.fhero h1 .g{padding-left:.5em;font-style:italic}
+.fhero .sub2{font:800 clamp(22px,2.4vw,32px)/1.1 var(--sans);font-style:normal;text-transform:uppercase;letter-spacing:-.01em;margin:26px 0 14px;max-width:22em}
+.ten{border-radius:0;clip-path:polygon(14px 0,100% 0,calc(100% - 14px) 100%,0 100%);padding:8px 28px 6px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+.ten b{font-size:46px}
+.lead{padding-left:16px;border-left:2px solid var(--g)}
+/* the flock's buttons become the brand's cut blades */
+.cta{--cut:12px;position:relative;isolation:isolate;overflow:hidden;border-radius:0;font:800 13.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;min-height:54px;padding:0 28px;clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));transition:color .3s}
+.cta::before{content:"";position:absolute;z-index:-1;top:-2px;bottom:-2px;left:-30%;width:160%;background:var(--g);transform:translateX(-101%) skewX(-24deg);transition:transform .5s var(--snap)}
+.cta.g::before{background:var(--ink)}
+.cta:hover::before{transform:translateX(0) skewX(-24deg)}
+.cta:hover{color:#06140a}
+.fhero .cta.o{border:0;box-shadow:inset 0 0 0 1px #ffffff4d}
+.fhero .cta.o:hover{box-shadow:none}
+.cta:focus-visible{outline:2px solid currentColor;outline-offset:-7px}
+/* countdown: race-clock tiles, each one cut */
+.clock{gap:6px}
+.clock div{border-radius:0;border:0;background:#121312;box-shadow:inset 0 0 0 1px var(--line);clip-path:var(--cp-s);min-width:86px;padding:10px 14px}
+.clock div:last-child{background:none;box-shadow:none;clip-path:none;border-left:2px solid var(--g)}
+.clock b{font-size:40px}
+.clock span{font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase}
+/* the statement: a paper slab cut on both edges */
+.statement{position:relative;background:#ebe6da;color:#121210;--s:var(--slant);clip-path:polygon(0 var(--s),100% 0,100% 100%,0 100%);margin-top:calc(var(--s) * -1);padding:calc(var(--s) + clamp(70px,10vw,140px)) max(5vw,16px) calc(var(--s) + clamp(70px,10vw,140px));text-align:left}
+.statement p{font-size:clamp(46px,7.4vw,120px);line-height:.88;max-width:13em;margin:0 auto 0 max(0px,calc((100vw - 1240px)/2))}
+.statement p .serif{color:var(--g3);font-size:1em}
+.statement small{max-width:1240px;margin:28px auto 0;color:var(--paper-mute);font:700 12px var(--mono);letter-spacing:.14em;text-transform:uppercase;display:flex;gap:10px;align-items:center}
+.statement small::before{content:"";width:16px;height:9px;background:linear-gradient(110deg,transparent 18%,var(--g3) 18% 38%,transparent 38% 58%,var(--g3) 58% 78%,transparent 78%)}
+/* section titles */
+.band h2{font-size:clamp(50px,7vw,104px);line-height:.88;margin-bottom:22px}
+/* what you get: cut flip cards, stepping down the angle */
+.perks{gap:12px}
+.perk:nth-child(2){margin-top:22px}.perk:nth-child(3){margin-top:44px}.perk:nth-child(4){margin-top:66px}
+.perk{height:230px}
+.face{border-radius:0;clip-path:var(--cp-m)}
+.front{background:#0a0a0a;border:0;box-shadow:inset 0 0 0 1px #ffffff1f}
+.front::after{content:"Tap";position:absolute;right:16px;top:16px;font:700 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--g2)}
+.front .big{font-size:36px;line-height:.92}
+.front small{font:700 11px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+.back{background:var(--g)}
+.tees{border-radius:0;border:0;clip-path:var(--cp-l);margin-top:calc(22px + 66px)}
+.tees img{clip-path:polygon(0 0,100% 0,88% 100%,0 100%)}
+.tees .big{font-size:40px!important}
+/* what we ask, how it works */
+ul.ck li{padding-left:40px}
+ul.ck li::before{border-radius:0;-webkit-mask:none;width:18px;height:10px;top:20px;background:linear-gradient(110deg,transparent 18%,var(--g) 18% 38%,transparent 38% 58%,var(--g) 58% 78%,transparent 78%)}
+.steps{gap:4px}
+.step{position:relative;grid-template-columns:130px minmax(0,1fr);border:0;padding:16px 18px;background:#121312;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 50%,calc(100% - 18px) 100%,0 100%)}
+.step:nth-child(2){margin-left:16px}.step:nth-child(3){margin-left:32px}.step:nth-child(4){margin-left:48px;background:var(--g);color:#06140a}
+.step:nth-child(4) b{color:#06140a}
+.step b{font-size:24px;font-style:italic}
+.ages{gap:8px}
+.ages div{border-radius:0;border:0;box-shadow:inset 0 0 0 1px var(--line);clip-path:var(--cp-s)}
+.ages div:first-child{background:#0f2410;box-shadow:inset 0 0 0 1px #3fae3a66}
+.ages b{font-size:32px}
+/* find your place */
+.place{background:linear-gradient(170deg,#11301a 0,#0b1a0c 60%,#0a120a)}
+.invite{font:700 clamp(20px,2vw,26px)/1.3 var(--sans);font-style:normal;padding-left:16px;border-left:2px solid var(--g)}
+.lbl{font:700 12px var(--mono)}
+/* the application: a cut form on night */
+#apply{background:var(--bg2)}
+#apply form{max-width:760px;--cut:var(--k-l);--bc:#ffffff26;--fill:#0c0d0c;position:relative;border:1px solid var(--bc);padding:clamp(26px,4vw,52px);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  background:linear-gradient(135deg,transparent calc(50% - .6px),var(--bc) calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/var(--cut) var(--cut) no-repeat border-box,linear-gradient(135deg,transparent calc(50% - 1px),var(--g) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 100% 100%/var(--cut) var(--cut) no-repeat border-box,var(--fill) padding-box}
+label{font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.chk,label.chk{text-transform:none;letter-spacing:0;font:400 15px/1.5 var(--sans)}
+input,select,textarea{border-radius:0;border:0;border-bottom:1px solid #ffffff40;background:#ffffff08 linear-gradient(var(--g),var(--g)) 0 100%/0 2px no-repeat;transition:background-size .45s var(--snap);clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px)}
+input:focus,select:focus,textarea:focus{outline:none;background-size:100% 2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:none;box-shadow:inset 0 0 0 1px var(--g2)}
+.sizes span{border-radius:0;border:0;box-shadow:inset 0 0 0 1px #ffffff2e;background:#ffffff0d;clip-path:var(--cp-s);font-weight:800}
+.sizes input:checked+span{box-shadow:none}
+.chk input{background:#ffffff14}
+.parent{border-left:3px solid var(--g)}
+.msg{border-radius:0;clip-path:var(--cp-s)}
+.err:not(:empty){border-radius:0;clip-path:var(--cp-s)}
+.out pre{border-radius:0;clip-path:var(--cp-s)}
+.meback{border-radius:0;clip-path:var(--cp-s)}
+.cta.float{position:fixed;border-radius:0}
+@media(max-width:860px){
+  .fhero::before{clip-path:polygon(78% 0,100% 0,100% 100%,30% 100%)}
+  .fhero::after{display:none}
+  .fhero h1{font-size:clamp(70px,22vw,130px)}
+  .perk:nth-child(n){margin-top:0}.perk:nth-child(even){margin-top:22px}
+  .tees{margin-top:44px}
+  .tees img{clip-path:polygon(0 0,100% 0,100% 88%,0 100%)}
+  .step:nth-child(n){margin-left:0}
+  .step{grid-template-columns:minmax(0,1fr)}
+  .statement p{margin:0}
+  .front .big{font-size:24px}
+  .perk{height:170px}
+}
 </style>
 </head>
 <body class="grain" data-bird="flock" data-bird-delay="600">
@@ -219,9 +318,9 @@ html:not(.is-me) [data-me-show]{display:none!important}
   <small class="rv d1">Ten ambassadors. One drop. A brand carried by real people.</small>
 </section>
 
-<section class="band light">
+<section class="band light cut-top rev perksec">
   <div class="wrap">
-    <h2>What you get</h2>
+    <h2>What you <span class="serif">get</span></h2>
     <p class="mute">Tap each card.</p>
     <div class="perks" id="perks"></div>
     <div class="tees">
@@ -231,7 +330,7 @@ html:not(.is-me) [data-me-show]{display:none!important}
   </div>
 </section>
 
-<section class="band">
+<section class="band cut-top asksec">
   <div class="wrap two">
     <div>
       <h2>What we ask</h2>
@@ -261,10 +360,10 @@ html:not(.is-me) [data-me-show]{display:none!important}
   </div>
 </section>
 
-<section class="band place" id="place">
+<section class="band place cut-top rev" id="place">
   <div class="wrap two">
     <div>
-      <h2>Find your place</h2>
+      <h2>Find your <span class="serif">place</span></h2>
       <p class="invite">Ten places in the formation. Tap one. If it feels like yours, the application is right below.</p>
       <p class="mute" style="margin-top:14px">Picking a spot is just for fun. It doesn't reserve a place; the team chooses the final ten after 16 December.</p>
     </div>
@@ -275,13 +374,13 @@ html:not(.is-me) [data-me-show]{display:none!important}
   </div>
 </section>
 
-<section class="band light" id="apply">
+<section class="band light cut-top" id="apply">
   <div class="wrap">
     <form id="f" name="ambassador" novalidate>
             <p hidden><label>Leave this empty <input name="_gotcha" tabindex="-1" autocomplete="off"></label></p>
       <input type="hidden" name="source" id="h_source"><input type="hidden" name="campaign" id="h_campaign"><input type="hidden" name="ref" id="h_ref"><input type="hidden" name="latest_source" id="h_latest"><input type="hidden" name="referrer" id="h_referrer"><input type="hidden" name="first_visit" id="h_first"><input type="hidden" name="visits" id="h_visits"><input type="hidden" name="device" id="h_device"><input type="hidden" name="spot_picked" id="h_spot">
       <div class="meback" data-me-show>You're already in the Flock. Know someone who should be? Send them this page.</div>
-      <h2>Apply for a spot</h2>
+      <h2>Apply for <span class="serif">a spot</span></h2>
       <p class="mute">It takes about two minutes, and it goes straight to the Birdboost team. Only 10 spots, so tell us why it should be you.</p>
       <div class="row">
         <div class="fld"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required></div>

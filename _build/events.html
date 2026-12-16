@@ -45,6 +45,29 @@
   .none p,.ev-hero .t,.ev-hero .facts,.recap p{grid-column:1/-1}
   .ev-cover{aspect-ratio:4/3}
 }
+/* ---------- cut-line layer: events ---------- */
+.evp{position:relative;isolation:isolate}
+.evp::before{content:"";position:absolute;z-index:-1;left:0;right:0;top:0;height:min(760px,90vh);background:linear-gradient(160deg,#173d1b 0,#0d1f0f 45%,#0a120a 100%);clip-path:polygon(64% 0,100% 0,100% 100%,44% 100%)}
+.evp .label{margin-bottom:26px}
+.evp h1{font-size:clamp(100px,17vw,280px);line-height:.8;letter-spacing:-.015em}
+.evp h1 .serif{color:var(--g);display:block;font-size:.42em;padding-left:.2em;margin-top:.1em}
+.rows{border-top:2px solid var(--ink)}
+.rows a{position:relative;isolation:isolate;padding:22px 12px;transition:color .3s}
+.rows a::before{content:"";position:absolute;z-index:-1;inset:0 -1%;background:var(--g);clip-path:polygon(0 0,0 0,0 100%,0 100%);transition:clip-path .5s var(--snap)}
+.rows a:hover{padding-left:12px;color:#06140a}
+.rows a:hover::before{clip-path:polygon(0 0,100% 0,98% 100%,0 100%)}
+.rows a:hover .d,.rows a:hover .pl{color:#06140acc}
+.rows .d{font:700 12px var(--mono);text-transform:uppercase}
+.rows .th{clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.none{border-top:2px solid var(--ink)}
+.none p{font:700 clamp(22px,2.4vw,32px)/1.25 var(--sans);font-style:normal}
+.ev-hero .facts{border-top:2px solid var(--ink)}
+.ev-hero .facts span{font:700 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;align-self:center}
+.ev-cover{clip-path:var(--cp-l)}
+.recap p{font:500 clamp(20px,2vw,26px)/1.5 var(--sans);padding-left:18px;border-left:2px solid var(--g)}
+.grid-ph button{clip-path:var(--cp-s);transition:transform .4s var(--ease)}
+.grid-ph button:hover{transform:translateY(-4px)}
+@media(max-width:900px){.evp::before{clip-path:polygon(80% 0,100% 0,100% 100%,40% 100%)}}
 </style>
 </head>
 <body class="grain" data-bird="solo" data-bird-delay="1200">

@@ -16,84 +16,115 @@
 <link rel="stylesheet" href="../assets/bb.css">
 <link rel="stylesheet" href="../assets/shop.css">
 <style>
-/* ---------- arrival ---------- */
-.arrive{position:relative;padding:clamp(110px,14vw,170px) 0 clamp(30px,4vw,50px);overflow:hidden;isolation:isolate}
-.arrive::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(55% 60% at 30% 70%,#14301a 0,#0a110a 50%,var(--bg) 80%)}
+/* =====================================================================
+   THE NEST · the shop, cut. A loud arrival, a chevron path for ordering,
+   then a floor of pieces where every picture is a cut sheet.
+   ===================================================================== */
+.arrive{position:relative;padding:clamp(120px,14vw,180px) 0 calc(var(--slant) + 30px);overflow:hidden;isolation:isolate;background:var(--bg)}
+.arrive::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(160deg,#173d1b 0,#0d1f0f 45%,#0a120a 100%);clip-path:polygon(0 0,58% 0,30% 100%,0 100%)}
+.arrive::after{content:"";position:absolute;inset:0;z-index:-1;background:var(--g);clip-path:polygon(58% 0,calc(58% + 2px) 0,calc(30% + 2px) 100%,30% 100%)}
 .arrive .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:end}
-.arrive h1{grid-column:1/9;font:400 clamp(100px,19vw,300px)/.78 var(--display);text-transform:uppercase;letter-spacing:-.01em;position:relative}
-.arrive h1 .serif{display:block;font-size:.2em;line-height:1.2;color:var(--g2);letter-spacing:0;margin-top:14px}
-.arrive .nestbg{position:absolute;z-index:-1;left:-6%;bottom:-14%;width:min(760px,90vw);opacity:.55;pointer-events:none}
+.arrive h1{grid-column:1/10;font:400 clamp(110px,20vw,320px)/.78 var(--display);text-transform:uppercase;letter-spacing:-.015em;position:relative}
+.arrive h1 .w1{display:block;animation:cvup 1s var(--ease) both}
+.arrive h1 .w2{display:block;padding-left:.55em;color:transparent;-webkit-text-stroke:2px var(--ink);animation:cvup 1s var(--ease) .1s both}
+.arrive h1 .serif{display:inline-block;font-size:.17em;line-height:1;letter-spacing:.01em;margin:18px 0 0 3.2em;padding:8px 16px 6px;background:var(--g);color:#06140a;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);-webkit-text-stroke:0;font-style:italic}
+@keyframes cvup{from{transform:translate3d(-.2em,40%,0) skewX(-10deg);opacity:0}}
+.arrive .nestbg{position:absolute;z-index:-1;right:-6%;bottom:6%;width:min(760px,70vw);opacity:.5;pointer-events:none}
 .arrive .nestbg svg{width:100%;height:auto;overflow:visible}
 .arrive .rim{position:absolute;left:34%;right:34%;top:31%;height:2px}
-.inside{grid-column:9/13;border-top:1px solid #ffffff2e}
-.inside button{display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:14px 0;border:0;border-bottom:1px solid #ffffff1f;background:none;color:var(--mute);font:400 28px/1 var(--display);text-transform:uppercase;cursor:pointer;text-align:left;transition:color .25s,padding .35s var(--ease)}
-.inside button:hover{color:var(--ink);padding-left:6px}
-.inside button[aria-pressed=true]{color:var(--ink)}
-.inside button[aria-pressed=true]::before{content:"→ ";color:var(--g)}
+/* what's inside: cut tabs stacked on the right */
+.inside{grid-column:10/13;display:grid;gap:6px}
+.inside button{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:baseline;width:100%;padding:14px 16px;border:0;background:#ffffff0d;color:var(--mute);font:400 28px/1 var(--display);text-transform:uppercase;cursor:pointer;text-align:left;clip-path:var(--cp-s);transition:color .25s}
+.inside button::before{content:"";position:absolute;z-index:-1;inset:0;background:var(--g);transform:translateX(-101%) skewX(-20deg);transform-origin:left;transition:transform .45s var(--snap)}
+.inside button:hover{color:var(--ink)}
+.inside button[aria-pressed=true]{color:#06140a}
+.inside button[aria-pressed=true]::before{transform:translateX(0) skewX(-20deg) scaleX(1.3)}
+.inside button[aria-pressed=true] .idx{color:#06140a}
 .inside .idx{font-size:12px}
-.how{position:relative;background:#0a0a0acc;display:flex;gap:6px 26px;flex-wrap:wrap;margin:clamp(30px,4vw,50px) 0 0;padding:14px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);list-style:none;font-size:14px;color:var(--mute)}
-.how li b{color:var(--ink);font-weight:600;margin-right:6px}
-.mybar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-top:18px;padding:14px 0;border-bottom:1px solid #3fae3a55;font-size:14px}
-.mybar code{font:800 16px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.06em;color:var(--g2)}
+/* how ordering works: three chevrons, one cut path */
+.how{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:clamp(40px,5vw,64px) 0 0;padding:0;list-style:none;font-size:14px;color:#d8d8d0}
+.how li{position:relative;display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 34px 10px 40px;background:#141514;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%,22px 50%)}
+.how li:first-child{padding-left:22px;clip-path:polygon(0 0,calc(100% - 22px) 0,100% 50%,calc(100% - 22px) 100%,0 100%)}
+.how li+li{margin-left:-14px}
+.how li:nth-child(2){background:#1a1b1a}.how li:nth-child(3){background:var(--g);color:#06140a}
+.how li b{font:400 34px/1 var(--display);color:var(--g);margin:0}
+.how li:nth-child(3) b{color:#06140a}
+.mybar{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;margin-top:18px;padding:14px 18px;font-size:14px;--cut:12px;--bc:#3fae3a66;--fill:#0f2410}
+.mybar code{font:800 16px var(--mono);letter-spacing:.06em;color:var(--g2)}
 
-/* ---------- the floor: an editorial grid, not a wall of identical cards ---------- */
-.floor{padding:clamp(30px,4vw,60px) 0 clamp(80px,10vw,140px)}
-.floorbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:24px;font-size:14px;color:var(--mute)}
-.floorbar select{background:none;border:0;border-bottom:1px solid #ffffff40;color:var(--ink);font:14px var(--sans);padding:6px 22px 6px 2px;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23aaa' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right 4px center;cursor:pointer}
+/* ---------- the floor: pieces on cut sheets, set on an uneven rhythm ---------- */
+.floor{padding:clamp(10px,2vw,30px) 0 calc(var(--slant) + clamp(70px,9vw,120px));background:var(--bg)}
+.floorbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:34px;padding-bottom:14px;border-bottom:2px solid var(--ink);font:700 12px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.floorbar #count{display:flex;align-items:center;gap:10px;color:var(--ink)}
+.floorbar #count::before{content:"";width:16px;height:9px;background:linear-gradient(110deg,transparent 18%,var(--g) 18% 38%,transparent 38% 58%,var(--g) 58% 78%,transparent 78%)}
+.floorbar select{background:none;border:0;border-bottom:1px solid #ffffff40;color:var(--ink);font:700 12px var(--mono);letter-spacing:.06em;text-transform:uppercase;padding:6px 22px 6px 2px;appearance:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239be38f' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 4px center;cursor:pointer}
 .floorbar option{background:#111}
-.lay{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(40px,5vw,70px) 18px}
+.lay{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:clamp(44px,5vw,80px) 18px}
 .pc{text-decoration:none;color:inherit;display:block;position:relative}
-.pc .ph{position:relative;overflow:hidden;background:#111}
+.pc .ph{--k:30px;position:relative;overflow:hidden;background:#111;clip-path:polygon(var(--k) 0,100% 0,100% calc(100% - var(--k)),calc(100% - var(--k)) 100%,0 100%,0 var(--k));transition:--k .5s var(--ease)}
 .pc img{width:100%;aspect-ratio:333/385;object-fit:cover;transition:transform 1.3s var(--ease),opacity .6s var(--ease)}
 .pc .alt{position:absolute;inset:0;height:100%;opacity:0}
-@media(hover:hover){.pc:hover img{transform:scale(1.035)}.pc:hover .alt{opacity:1}}
-.pc .badge{position:absolute;left:0;top:0;background:var(--bg);color:var(--ink);font:600 10px var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:7px 10px}
-.pc .meta{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;margin-top:14px}
-.pc h3{font:600 16px var(--sans)}
+@media(hover:hover){.pc:hover .ph{--k:70px}.pc:hover img{transform:scale(1.04)}.pc:hover .alt{opacity:1}}
+.pc .badge{position:absolute;left:0;top:30px;background:var(--g);color:#06140a;font:800 10px var(--sans);letter-spacing:.16em;text-transform:uppercase;padding:8px 16px 8px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.pc .meta{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:baseline;margin-top:16px;padding-top:12px;border-top:1px solid var(--line)}
+.pc h3{font:800 15px var(--sans);text-transform:uppercase;letter-spacing:.06em}
 .pc .col{grid-column:2;color:var(--mute);font-size:14px;display:flex;gap:10px;align-items:center}
 .pc .dots{display:inline-flex;gap:5px}
-.pc .dots i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px #ffffff40}
-.pc .meta .idx{grid-column:1;grid-row:1}
+.pc .dots i{width:12px;height:12px;clip-path:polygon(3px 0,100% 0,100% calc(100% - 3px),calc(100% - 3px) 100%,0 100%,0 3px);box-shadow:inset 0 0 0 1px #ffffff40}
+.pc .meta .idx{grid-column:1;grid-row:1;color:var(--g2)}
 .pc h3{grid-column:2;grid-row:1}
-.pc .pr{font:400 22px var(--display);grid-column:3;grid-row:1;justify-self:end}
-.pc .pr.soft{font:600 12px var(--sans);color:var(--mute)}
-.pc .go{grid-column:2/4;font-size:13px;color:var(--mute);opacity:0;transform:translateY(-4px);transition:.4s var(--ease)}
-.pc:hover .go,.pc:focus-visible .go{opacity:1;transform:none}
-/* the rhythm: big, then two, then wide, then three */
+.pc .pr{font:400 24px var(--display);grid-column:3;grid-row:1/3;justify-self:end;align-self:start;background:var(--ink);color:#0a0a0a;padding:3px 14px 1px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.pc .pr.soft{font:700 11px var(--mono);background:none;color:var(--mute);clip-path:none;padding:0}
+.pc .go{position:absolute;left:0;bottom:0;z-index:2;background:var(--g);color:#06140a;font:800 11px var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:10px 22px 10px 16px;clip-path:polygon(0 0,calc(100% - 12px) 0,100% 100%,0 100%);transform:translateX(-101%);transition:transform .45s var(--snap)}
+.pc:hover .go,.pc:focus-visible .go{transform:none}
+.pc:focus-visible{outline:none}.pc:focus-visible .ph{outline:3px solid var(--g2);outline-offset:-8px}
+/* the rhythm: big, then two, then wide, then three, each stepping on the angle */
 .pc.s-hero{grid-column:1/8;grid-row:span 2}
 .pc.s-hero img{aspect-ratio:4/5}
 .pc.s-side{grid-column:8/13}
 .pc.s-side img{aspect-ratio:5/4}
 .pc.s-half{grid-column:span 6}
+.pc.s-half:nth-child(even){margin-top:60px}
 .pc.s-third{grid-column:span 4}
+.pc.s-third:nth-of-type(3n+2){margin-top:50px}.pc.s-third:nth-of-type(3n+3){margin-top:100px}
 .pc.s-off{grid-column:2/7}
 .pc.s-off2{grid-column:8/12;margin-top:18%}
-.pc .story{grid-column:2/4;font:400 18px/1.35 var(--serif);font-style:italic;color:#d8d8d0;margin-top:6px;max-width:28em}
-.interlude{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:center;padding:clamp(40px,6vw,80px) 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.interlude q{grid-column:2/10;font:400 clamp(34px,4.6vw,68px)/1.08 var(--serif);font-style:italic;quotes:none}
-.interlude cite{grid-column:10/13;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;font-style:normal;color:var(--mute)}
+.pc .story{grid-column:2/4;font:500 17px/1.4 var(--sans);font-style:italic;color:#d8d8d0;margin-top:8px;max-width:28em}
+.interlude{grid-column:1/-1;position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:18px;align-items:end;padding:clamp(70px,9vw,120px) 0;margin:20px 0}
+.interlude::before{content:"";position:absolute;z-index:-1;inset:0 calc(50% - 50vw);background:var(--paper);clip-path:polygon(0 12%,100% 0,100% 88%,0 100%)}
+.interlude q{grid-column:2/10;font:400 clamp(40px,5.4vw,84px)/.95 var(--display);text-transform:uppercase;quotes:none;color:var(--paper-ink)}
+.interlude cite{grid-column:10/13;display:flex;gap:10px;align-items:center;font:700 11px var(--mono);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--paper-mute)}
+.interlude cite::before{content:"";width:16px;height:9px;flex:none;background:linear-gradient(110deg,transparent 18%,var(--g3) 18% 38%,transparent 38% 58%,var(--g3) 58% 78%,transparent 78%)}
 .empty{grid-column:1/-1;border-top:1px solid var(--line);padding:40px 0;color:var(--mute)}
-.seenhere{padding:clamp(60px,8vw,110px) 0;border-top:1px solid var(--line)}
-.seenhere .secthead h2{font-size:clamp(40px,5.5vw,80px)}
+.seenhere{padding:0 0 calc(var(--slant) + clamp(60px,8vw,110px));background:linear-gradient(170deg,#11301a 0,#0b1a0c 60%,#0a120a)}
+.seenhere .secthead h2{font-size:clamp(46px,6vw,96px)}
+#early-birds.eb-sec{background:var(--bg2);padding-bottom:calc(var(--slant) + clamp(70px,9vw,120px))}
 
 @media(max-width:900px){
-  .arrive{padding-top:96px}
-  .arrive h1{grid-column:1/-1;font-size:clamp(88px,27vw,160px)}
-  .inside{grid-column:1/-1;margin-top:26px;display:flex;overflow-x:auto;gap:0;border-top:0;scrollbar-width:none}
+  .arrive{padding-top:100px}
+  .arrive::before{clip-path:polygon(0 0,80% 0,40% 100%,0 100%)}
+  .arrive::after{background:var(--g);clip-path:polygon(80% 0,calc(80% + 2px) 0,calc(40% + 2px) 100%,40% 100%)}
+  .arrive h1{grid-column:1/-1;font-size:clamp(96px,30vw,180px)}
+  .arrive h1 .serif{margin-left:1.2em;font-size:.2em}
+  .inside{grid-column:1/-1;margin-top:26px;display:flex;overflow-x:auto;gap:6px;scrollbar-width:none}
   .inside::-webkit-scrollbar{display:none}
-  .inside button{width:auto;flex:none;padding:10px 16px 10px 0;margin-right:16px;font-size:24px;border-bottom:0;gap:8px}
-  .inside button[aria-pressed=true]{border-bottom:2px solid var(--g)}
-  .inside button[aria-pressed=true]::before{content:""}
-  .how{flex-direction:column}
-  .lay{grid-template-columns:repeat(2,minmax(0,1fr));gap:36px 10px}
+  .inside button{width:auto;flex:none;padding:12px 16px;font-size:22px;gap:10px}
+  .how{grid-template-columns:minmax(0,1fr);gap:4px}
+  .how li,.how li:first-child{clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);padding:10px 18px;margin-left:0!important;min-height:56px}
+  .how li:nth-child(2){margin-left:14px!important}.how li:nth-child(3){margin-left:28px!important}
+  .lay{grid-template-columns:repeat(2,minmax(0,1fr));gap:40px 10px}
   .pc.s-hero,.pc.s-side,.pc.s-off,.pc.s-off2{grid-column:1/-1;grid-row:auto;margin-top:0}
   .pc.s-side img{aspect-ratio:333/385}
-  .pc.s-half,.pc.s-third{grid-column:span 1}
-  .pc.s-half h3,.pc.s-third h3{font-size:14px}
+  .pc.s-half,.pc.s-third{grid-column:span 1;margin-top:0!important}
+  .pc.s-half:nth-of-type(even),.pc.s-third:nth-of-type(even){margin-top:40px!important}
+  .pc .ph{--k:18px}
+  .pc .badge{top:18px;font-size:9px;padding:6px 12px 6px 8px}
+  .pc.s-half h3,.pc.s-third h3{font-size:13px}
   .pc.s-half .meta,.pc.s-third .meta{grid-template-columns:minmax(0,1fr) auto}
   .pc.s-half .idx,.pc.s-third .idx{display:none}
   .pc.s-half .col,.pc.s-third .col{grid-column:1/-1}
-  .pc .go{display:none}
+  .pc .pr{font-size:19px;padding:2px 10px 0;grid-row:1}
+  .pc .go{display:none!important}
   .pc .story{grid-column:1/-1}
   .interlude q,.interlude cite{grid-column:1/-1}
 }
@@ -106,28 +137,28 @@
 <section class="arrive" aria-labelledby="h1">
   <div class="wrap">
     <div class="grid">
-      <h1 id="h1">The Nest<span class="serif">where Birdboost lives</span></h1>
+      <h1 id="h1"><span class="w1">The</span><span class="w2">Nest</span><span class="serif">where Birdboost lives</span></h1>
       <nav class="inside" id="inside" aria-label="What's inside"></nav>
     </div>
     <ol class="how" aria-label="How ordering works"><li><b>1</b>Pick a piece and your size</li><li><b>2</b>Place your order here</li><li><b>3</b>We contact you to arrange delivery and payment</li></ol>
-    <div class="mybar" id="mybar" hidden></div>
+    <div class="mybar cutline" id="mybar" hidden></div>
   </div>
   <div class="nestbg" aria-hidden="true" data-draw><svg data-nest></svg><span class="rim" data-perch="0.5" data-perch-scale="0.9"></span></div>
 </section>
 
-<section class="floor" id="shop" aria-label="The pieces">
+<section class="floor cut-top noblade" style="--pt:clamp(30px,4vw,60px)" id="shop" aria-label="The pieces">
   <div class="wrap">
     <div class="floorbar"><span id="count" aria-live="polite"></span><label>Sort <select id="sort"><option value="feat">Featured</option><option value="lo">Price, low to high</option><option value="hi">Price, high to low</option></select></label></div>
     <div class="lay" id="lay"></div>
   </div>
 </section>
 
-<section class="seenhere" id="seenwrap" aria-labelledby="h-seen">
-  <div class="wrap secthead"><h2 id="h-seen">Seen in <span class="serif">the Flock</span></h2><p>The pieces, worn by real people. <a class="link-u" href="../flock/share/">Share yours</a>.</p></div>
+<section class="seenhere cut-top rev" id="seenwrap" aria-labelledby="h-seen">
+  <div class="wrap secthead rv"><h2 id="h-seen">Seen in <span class="serif">the Flock</span></h2><p>The pieces, worn by real people. <a class="link-u" href="../flock/share/">Share yours</a>.</p></div>
   <div class="sf" id="strip"><div class="sf-row"></div></div>
 </section>
 
-<section class="eb-sec" id="early-birds" aria-label="Early Birds">
+<section class="eb-sec cut-top" id="early-birds" aria-label="Early Birds">
   <div class="wrap" data-early-birds="nest" data-compact></div>
 </section>
 </main>
@@ -154,10 +185,9 @@ function card(p, i, list) {
   const sib = S.siblings(list, p);
   const story = (cls === "s-hero" || cls === "s-off") && p.description ? `<p class="story">${esc(p.description.split(". ")[0].replace(/\.$/, ""))}.</p>` : "";
   return `<a class="pc ${cls}" href="${esc(S.pieceUrl(p))}">
-    <div class="ph"><img src="${esc(S.img(p.image))}" alt="${esc(p.style)}${p.color ? " in " + esc(p.color) : ""}" loading="${i < 3 ? "eager" : "lazy"}" width="333" height="385">${p.back ? `<img class="alt" src="${esc(S.img(p.back))}" alt="" loading="lazy">` : ""}${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}</div>
+    <div class="ph"><img src="${esc(S.img(p.image))}" alt="${esc(p.style)}${p.color ? " in " + esc(p.color) : ""}" loading="${i < 3 ? "eager" : "lazy"}" width="333" height="385">${p.back ? `<img class="alt" src="${esc(S.img(p.back))}" alt="" loading="lazy">` : ""}${p.badge ? `<span class="badge">${esc(p.badge)}</span>` : ""}<span class="go">View the piece →</span></div>
     <div class="meta"><span class="idx">${String(i + 1).padStart(2, "0")}</span><h3>${esc(p.style)}</h3>${p.price != null ? `<span class="pr">${esc(S.money(p.price, p.currency))}</span>` : `<span class="pr soft">Price on request</span>`}
-      <span class="col">${esc(p.color)}${sib.length > 1 ? `<span class="dots" aria-label="${sib.length} colours">${sib.map((s) => `<i style="background:${S.dot(s)}"></i>`).join("")}</span>` : ""}</span>
-      <span class="go">View the piece →</span>${story}</div></a>`;
+      <span class="col">${esc(p.color)}${sib.length > 1 ? `<span class="dots" aria-label="${sib.length} colours">${sib.map((s) => `<i style="background:${S.dot(s)}"></i>`).join("")}</span>` : ""}</span>${story}</div></a>`;
 }
 function paint() {
   let list = products.filter((p) => cat === "All" || p.category === cat);

@@ -160,3 +160,73 @@ dialog::backdrop{background:#000b;-webkit-backdrop-filter:blur(4px);backdrop-fil
 .agree input{width:20px!important;height:20px;min-height:0!important;margin:2px 0 0;padding:0;accent-color:var(--g);cursor:pointer}
 .agree a{color:var(--g2)}
 .agree.bad{color:#ff8a80}
+
+/* =====================================================================
+   Cut-line layer for the shop pieces: every control is a small cut blade,
+   every panel leans on the brand angle.
+   ===================================================================== */
+dialog{background:#0f100f}
+.x{border-radius:0;clip-path:var(--cp-s);transition:background .2s,color .2s}
+.x:hover{background:var(--g);color:#06140a}
+.lbl{font:700 11px var(--mono);letter-spacing:.14em}
+/* fields: an underline that charges up green from the left when you type */
+.field,.ff input,.ff textarea,.ff select{background:linear-gradient(var(--g),var(--g)) 0 100%/0 2px no-repeat;transition:background-size .45s var(--snap),border-color .2s}
+.field:focus,.ff input:focus,.ff textarea:focus,.ff select:focus{background-size:100% 2px;border-bottom-color:transparent}
+.ff label,.eb-form label{font:700 12px var(--sans);letter-spacing:.08em;text-transform:uppercase}
+.ff label small,.eb-form label small{text-transform:none;letter-spacing:0;font-weight:500}
+/* sizes and segments: chamfered chips */
+.sizes span,.seg span{border:0;clip-path:var(--cp-s);background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff2e;font:800 14px var(--sans);letter-spacing:.04em;transition:background .25s,color .25s}
+.sizes span:hover,.seg span:hover{background:#ffffff22}
+.sizes input:checked+span,.seg input:checked+span{background:var(--g);color:#06140a;box-shadow:none}
+.sizes input:focus-visible+span,.seg input:focus-visible+span{outline:none;box-shadow:inset 0 0 0 3px var(--g2)}
+.sizes .rec-dot{clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);padding:2px 8px}
+.qty{border:0;clip-path:var(--cp-s);box-shadow:inset 0 0 0 1px #ffffff2e}
+.qty button:hover{color:var(--g2)}
+/* the drawer: its leading edge is cut on the angle */
+.drawer{border-left:0;clip-path:polygon(34px 0,100% 0,100% 100%,0 100%,0 34px)}
+.drawer::before{content:"";position:absolute;left:0;top:0;width:35px;height:35px;background:linear-gradient(to bottom right,transparent calc(50% - 1px),var(--g) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px));z-index:3;pointer-events:none}
+.drawer[open]{animation:slidecut .55s var(--snap)}
+@keyframes slidecut{from{clip-path:polygon(100% 0,100% 0,100% 100%,calc(100% - 60px) 100%,calc(100% - 60px) 34px)}}
+.drawer header{border-bottom:2px solid var(--g)}
+.drawer header h2{font-size:34px}
+.steps span{display:inline-flex;align-items:center;gap:6px}
+.steps span[aria-current=step]::before{content:"";width:14px;height:8px;background:linear-gradient(110deg,transparent 18%,var(--g) 18% 38%,transparent 38% 58%,var(--g) 58% 78%,transparent 78%)}
+.line img{clip-path:var(--cp-s)}
+.tot b{font-size:30px}
+.ok .tick{border-radius:0;clip-path:var(--cp-m);width:72px;height:72px}
+.ok .ref{border:0;clip-path:var(--cp-s);background:#0f2410;box-shadow:inset 0 0 0 1px #3fae3a66}
+.sheet{border:0;clip-path:polygon(28px 0,100% 0,100% 100%,0 100%,0 28px)}
+@media(min-width:761px){.sheet{border:0;clip-path:var(--cp-l)}}
+.sheet header{border-bottom:2px solid var(--g)}
+.recsize{font-style:italic;color:var(--g)}
+.zoom .zx,.zoom .zc button{border-radius:0;clip-path:var(--cp-s);border:0}
+.stage3d{background:linear-gradient(160deg,#173d1b 0,#0d1a0e 55%,#0a0a0a 100%)}
+.stage3d .floor{border-radius:0;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%);background:#000a;height:4%}
+
+/* Early Birds: the form is a cut panel */
+.eb-sec{border-top:0}
+.eb-sec::before{display:none}
+.eb-box{--cut:var(--k-l);--bc:#ffffff2e;--fill:#0c0d0c;position:relative;border:1px solid var(--bc);
+  clip-path:polygon(var(--cut) 0,100% 0,100% calc(100% - var(--cut)),calc(100% - var(--cut)) 100%,0 100%,0 var(--cut));
+  background:linear-gradient(135deg,transparent calc(50% - .6px),var(--bc) calc(50% - .6px) calc(50% + .6px),transparent calc(50% + .6px)) 0 0/var(--cut) var(--cut) no-repeat border-box,linear-gradient(135deg,transparent calc(50% - .6px),var(--g) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)) 100% 100%/var(--cut) var(--cut) no-repeat border-box,var(--fill) padding-box;
+  padding:clamp(26px,3.4vw,44px)}
+.eb-box::before{content:"Join";position:absolute;right:clamp(18px,2vw,28px);top:14px;font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--g2)}
+.eb-h{font-size:clamp(70px,11vw,170px);line-height:.82;letter-spacing:-.01em}
+.eb-h .serif{display:block;font-size:1em;padding-left:.4em}
+.eb-lead{font:500 clamp(18px,1.6vw,22px)/1.4 var(--sans);font-style:normal;color:#e5e4dc;padding-left:16px;border-left:2px solid var(--g)}
+.eb-perks{border-top:2px solid var(--ink)}
+.eb-perks li{grid-template-columns:40px 170px minmax(0,1fr)}
+.eb-perks .idx{color:var(--g2)}
+.eb-perks b{font-size:26px}
+.eb-code{border:0;clip-path:var(--cp-s);background:repeating-linear-gradient(115deg,#ffffff08 0 2px,transparent 2px 10px),#0f2410;box-shadow:inset 0 0 0 1px #3fae3a88}
+.eb-code b{color:var(--g2)}
+.eb-k{font-style:italic;color:var(--g)}
+.eb-compact .eb-h{font-size:clamp(60px,8vw,120px)}
+/* tick boxes: square, cut, green when on */
+.agree input,.consent input,.chk input{appearance:none;-webkit-appearance:none;width:22px!important;height:22px!important;flex:none;border:0;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff59;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);cursor:pointer;display:grid;place-items:center;transition:background .2s}
+.agree input:checked,.consent input:checked,.chk input:checked{background:var(--g);box-shadow:none}
+.agree input:checked::after,.consent input:checked::after,.chk input:checked::after{content:"";width:11px;height:6px;border:solid #06140a;border-width:0 0 2.5px 2.5px;transform:translateY(-2px) rotate(-45deg)}
+.agree input:focus-visible,.consent input:focus-visible,.chk input:focus-visible{outline:none;box-shadow:inset 0 0 0 3px var(--g2)}
+.agree.bad input{box-shadow:inset 0 0 0 2px #ff8a80}
+@media(max-width:900px){.eb-perks li{grid-template-columns:30px minmax(0,1fr)}.eb-box{margin-top:10px}}
+.eb-form label.agree,.ff label.consent,.ff label.agree{text-transform:none;letter-spacing:0;font-weight:400}
