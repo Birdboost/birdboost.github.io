@@ -2,14 +2,16 @@
 // - If a product has a .glb 3D model, it uses Google's <model-viewer> (spin, zoom, AR on phones).
 // - Otherwise it builds a 3D turntable from the front and back photos: drag to spin it round.
 (function () {
-  const MV_SRC = "https://cdn.jsdelivr.net/npm/@google/model-viewer@4/dist/model-viewer.min.js";
+  // Served from this website (pinned version, checked with a fingerprint), not from a public CDN.
+  const MV_SRC = new URL("../assets/vendor/model-viewer-4.4.0.min.js", (document.currentScript && document.currentScript.src) || location.href).href;
+  const MV_SRI = "sha384-1jG1P08Wolz0R37XgFWzgcmRxvEpF9aEW5YnFMnDdGFDdZuIIIQA+wSEfiURrg37";
   let mvLoading = null;
   function loadModelViewer() {
     if (customElements.get("model-viewer")) return Promise.resolve();
     if (!mvLoading) {
       mvLoading = new Promise((res, rej) => {
         const s = document.createElement("script");
-        s.type = "module"; s.src = MV_SRC; s.onload = res; s.onerror = rej;
+        s.type = "module"; s.integrity = MV_SRI; s.src = MV_SRC; s.onload = res; s.onerror = rej;
         document.head.appendChild(s);
       });
     }

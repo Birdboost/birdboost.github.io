@@ -20,8 +20,10 @@ const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || (() => {
   try { return Object.values(JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") || "{}"))[0] || ""; } catch (_) { return ""; }
 })();
 const SUBJECT = "https://birdboostinc.com";
+// Only the Birdboost website may call this from a browser.
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://birdboostinc.com",
+  "Vary": "Origin",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -80,8 +82,15 @@ export async function vapidHeader(endpoint, publicKey, privateJwk) {
   return `vapid t=${head}.${body}.${b64u(sig)}, k=${publicKey}`;
 }
 
+// Notifications only ever go to the real phone push services (never to other addresses).
+const PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|web\.push\.apple\.com|([a-z0-9-]+\.)*push\.services\.mozilla\.com|([a-z0-9-]+\.)*notify\.windows\.com|([a-z0-9-]+\.)*push\.apple\.com)$/;
+export function endpointOk(e) {
+  try { const u = new URL(e); return u.protocol === "https:" && !u.port && PUSH_HOSTS.test(u.hostname); } catch (_) { return false; }
+}
+
 // Sends one notification. Returns the push service's HTTP status.
 export async function sendPush(sub, message, keys) {
+  if (!endpointOk(sub.endpoint)) return 410;
   const body = await encrypt(JSON.stringify(message), sub.p256dh, sub.auth);
   const r = await fetch(sub.endpoint, {
     method: "POST",
@@ -93,6 +102,7 @@ export async function sendPush(sub, message, keys) {
       Urgency: "high",
     },
     body,
+    redirect: "manual",
   });
   await r.arrayBuffer().catch(() => {});
   return r.status;
@@ -150,8 +160,8 @@ export async function handle(req) {
     const jobs = await rpc("push_claim");
     return json(await deliver(jobs || [], keys));
   } catch (e) {
-    console.error(e);
-    return json({ error: String(e.message || e) }, 500);
+    console.error(e);   // the details stay in Supabase's function logs
+    return json({ error: "server_error" }, 500);
   }
 }
 

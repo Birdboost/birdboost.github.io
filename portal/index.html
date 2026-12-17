@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://formspree.io https://www.gstatic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self' https://formspree.io">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* Never show this page inside another website's frame (clickjacking). */
+if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.self.location.href; } catch (e) {} }</script>
 <title>The Flock · Birdboost ambassadors</title>
 <link rel="icon" href="logo.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -273,7 +277,7 @@ div.stat{cursor:default}
 <script src="../assets/upload.js"></script>
 <script src="viewer3d.js"></script>
 <script src="../assets/bird.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
 const CFG = window.BB_CONFIG || {};
 const app = document.getElementById("app");
@@ -304,6 +308,10 @@ const ERR = {
   event_closed: "Applications for this event are closed.",
   task_closed: "This task is closed.",
   not_preorderable: "This piece isn't open for pre-orders right now.",
+  bad_link: "That link doesn't look right. Paste the full link, starting with https://",
+  too_many_preorders: "You already have 10 pre-orders waiting. Wait until Birdboost confirms some.",
+  too_many_devices: "Notifications are on for 10 phones already. Turn them off on an old phone first.",
+  bad_media: "That photo couldn't be used. Please upload it again.",
 };
 const errText = (e) => { const m = (e && (e.message || e.error_description)) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return "Something went wrong. Check your connection and try again."; };
 const isCodeErr = (e) => /invalid_code|code_revoked|code_expired|account_inactive/.test((e && e.message) || "");

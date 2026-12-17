@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://formspree.io https://www.gstatic.com; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>/* Never show this page inside another website's frame (clickjacking). */
+if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.self.location.href; } catch (e) {} }</script>
 <title>Flock admin · Birdboost</title>
 <link rel="icon" href="../logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -198,13 +202,13 @@ section.view{padding:24px 0 80px}
 <script src="../config.js"></script>
 <script src="../viewer3d.js"></script>
 <script src="../../assets/catalog.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="../../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
 const CFG = window.BB_CONFIG || {};
 const app = document.getElementById("app"), dlg = document.getElementById("dlg");
 const TZ = "Africa/Harare";
 const PORTAL_URL = new URL("../", location.href).href;
-let db, user, tab = location.hash.slice(1) || "overview", ebReady = false;
+let db, user, me = null, tab = location.hash.slice(1) || "overview", ebReady = false;
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboostinc.com/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
@@ -222,6 +226,10 @@ const fromLocalInput = (v) => v ? v + ":00+02:00" : null;
 const todayHarare = () => new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
 const money = (n, cur) => n == null ? "" : new Intl.NumberFormat("en", { style: "currency", currency: cur || "USD" }).format(n);
 const byId = (list, id) => list.find((x) => x.id === id);
+// One cell of a CSV download. Text that starts with = + - @ is made plain text, so a spreadsheet
+// never runs a formula typed by a customer or applicant.
+const logExport = () => { if (me) db.rpc("admin_log_event", { p_action: "export" }).then(() => {}, () => {}); };
+const csvCell = (x) => { let t = String(x ?? ""); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return `"${t.replace(/"/g, '""')}"`; };
 // One message at a time: a new one replaces the last.
 let toastTimer;
 function toast(msg, bad) {
@@ -238,7 +246,7 @@ function labelTables(root) {
     tb.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i] && !td.classList.contains("lead") && !td.classList.contains("acts")) td.dataset.label = heads[i]; }));
   });
 }
-const ERR = { store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
+const ERR = { owner_with_two_step_required: "Only an owner, logged in with two-step login, can do this.", set_up_two_step_first: "Set up two-step login for yourself first.", cannot_change_own_role: "You can't change your own level. Ask another owner.", cannot_remove_self: "You can't remove yourself. Ask another owner.", last_owner: "There must always be at least one owner.", bad_email: "That email doesn't look right.", "row-level security": "You don't have permission to do that. Only an owner (with two-step login) can change admins.", store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
 const errText = (e) => { const m = (e && e.message) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return m; };
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 let dlgReturn = null;
@@ -344,10 +352,79 @@ function showLogin(msg = "") {
 async function start() {
   const { data: { session } } = await db.auth.getSession();
   if (!session) return showLogin();
-  user = session.user;
-  const { data: isAdmin, error } = await db.rpc("is_admin");
-  if (error || !isAdmin) { await db.auth.signOut(); return showLogin(error ? errText(error) : `${user.email} isn't on the admin list. Ask an existing admin to add you in Settings.`); }
+  user = session.user; me = null;
+  // Update 12 tells us who this is, and whether two-step login is needed.
+  const w = await db.rpc("admin_whoami");
+  if (!w.error && w.data) {
+    const who = w.data;
+    if (!who.admin) {
+      if (who.reason === "mfa_required") return showTwoStep();
+      await db.auth.signOut({ scope: "local" });
+      return showLogin(who.reason === "session_ended" ? "Your login has ended. Please log in again." : `${user.email} isn't on the admin list. Ask an owner to add you in Settings.`);
+    }
+    me = who;
+    try { if (sessionStorage.getItem("bb_admin_logged") !== session.access_token.slice(-16)) { db.rpc("admin_log_event", { p_action: "login" }).then(() => {}, () => {}); sessionStorage.setItem("bb_admin_logged", session.access_token.slice(-16)); } } catch (e) {}
+  } else {
+    const { data: isAdmin, error } = await db.rpc("is_admin");
+    if (error || !isAdmin) { await db.auth.signOut({ scope: "local" }); return showLogin(error ? errText(error) : `${user.email} isn't on the admin list. Ask an existing admin to add you in Settings.`); }
+  }
   try { await refresh(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
+}
+
+
+// ---------- two-step login (an authenticator app code) ----------
+async function verifiedFactor() {
+  const { data } = await db.auth.mfa.listFactors();
+  return ((data && data.totp) || []).find((f) => f.status === "verified") || null;
+}
+async function showTwoStep(msg = "") {
+  const f = await verifiedFactor();
+  if (!f) return showTwoStepSetup(true);
+  app.innerHTML = `<main class="login"><div class="box">
+    <a class="brand" href="${PORTAL_URL}"><span class="logo"></span>BIRDBOOST</a>
+    <h1 style="margin:20px 0 6px">Two-step <span style="color:var(--g)">login</span></h1>
+    <p class="mute">Open your authenticator app and type the 6-digit code for Birdboost.</p>
+    <form id="tf" class="card" style="margin-top:16px">
+      <label>Code<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>
+      <p id="terr" role="alert" style="color:var(--bad);min-height:1.2em">${esc(msg)}</p>
+      <button class="btn g" style="width:100%">Check code</button>
+      <button class="btn" type="button" id="tout" style="width:100%;margin-top:8px">Use a different login</button>
+    </form></div></main>`;
+  document.getElementById("tout").onclick = async () => { await db.auth.signOut({ scope: "local" }); showLogin(); };
+  document.getElementById("tf").onsubmit = async (e) => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    const { error } = await db.auth.mfa.challengeAndVerify({ factorId: f.id, code: e.target.code.value.trim() });
+    if (error) { document.getElementById("terr").textContent = /rate|many/i.test(error.message) ? "Too many tries. Wait a few minutes." : "That code didn't work. Check the time on your phone and try the newest code."; b.disabled = false; return; }
+    start();
+  };
+}
+// Set up two-step login. In "forced" mode the admin can't continue without it.
+async function showTwoStepSetup(forced, el) {
+  const box = el || app;
+  if (!el) box.innerHTML = `<main class="login"><div class="box card" id="tsbox"><p><span class="spin"></span></p></div></main>`;
+  const target = el || document.getElementById("tsbox");
+  const lf = await db.auth.mfa.listFactors();
+  for (const f of ((lf.data && lf.data.all) || []).filter((x) => x.status !== "verified")) await db.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await db.auth.mfa.enroll({ factorType: "totp", friendlyName: "Birdboost admin " + new Date().toISOString().slice(0, 16) });
+  if (error) { target.innerHTML = `<h3>Two-step login</h3><p>${esc(errText(error))}</p>`; return; }
+  target.innerHTML = `<h3>Set up two-step login</h3>
+    ${forced ? `<p class="small">An owner has made two-step login required for all admins.</p>` : ""}
+    <ol class="small"><li>On your phone, install an authenticator app (Google Authenticator, Microsoft Authenticator or Authy).</li>
+    <li>In the app, tap <b>+</b> and scan this square.</li><li>Type the 6-digit code the app shows.</li></ol>
+    <img src="${esc(data.totp.qr_code)}" alt="Two-step login QR code" style="width:200px;height:200px;background:#fff;padding:8px;border-radius:10px">
+    <p class="small mute">Can't scan? Type this key into the app instead: <code style="word-break:break-all">${esc(data.totp.secret)}</code></p>
+    <form id="tsf" class="row"><input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="123456" required style="flex:1;min-width:140px"><button class="btn g">Turn on</button></form>
+    <p id="tserr" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+    ${forced ? `<button class="btn" type="button" id="tsout">Log out</button>` : ""}`;
+  if (forced) document.getElementById("tsout").onclick = async () => { await db.auth.signOut({ scope: "local" }); showLogin(); };
+  document.getElementById("tsf").onsubmit = async (e) => {
+    e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
+    const r = await db.auth.mfa.challengeAndVerify({ factorId: data.id, code: e.target.code.value.trim() });
+    if (r.error) { document.getElementById("tserr").textContent = "That code didn't work. Try the newest code from the app."; b.disabled = false; return; }
+    try { await db.rpc("admin_log_event", { p_action: "mfa_enrolled" }); } catch (x) {}
+    toast("Two-step login is on. You'll need your phone's code each time you log in.");
+    start();
+  };
 }
 
 // ---------- shell ----------
@@ -427,7 +504,7 @@ function render() {
   menu.onclick = () => openMenu(true); document.getElementById("more").onclick = () => openMenu(true);
   document.getElementById("scrim").onclick = () => openMenu(false);
   side.onkeydown = (e) => { if (e.key === "Escape") { openMenu(false); menu.focus(); } };
-  document.getElementById("out").onclick = async () => { await db.auth.signOut(); showLogin(); };
+  document.getElementById("out").onclick = async () => { try { if (me) await db.rpc("admin_log_event", { p_action: "logout" }); } catch (e) {} await db.auth.signOut(); showLogin(); };
   document.getElementById("rf").onclick = (e) => busy(e.currentTarget, refresh, "Up to date");
   app.querySelectorAll("[data-tab]").forEach((a) => a.onclick = (e) => { e.preventDefault(); document.body.classList.remove("navopen"); go(a.dataset.tab); });
   const v = document.getElementById("view");
@@ -1378,7 +1455,7 @@ function vEarlyBirds(v) {
   document.getElementById("ebcsv").onclick = () => {
     const rows = [["email", "first_name", "joined", "ambassador", "ad", "page", "welcome_code", "welcome_used", "order"],
       ...L.map((e) => [e.email, e.first_name, e.created_at, e.ambassador_id ? ambName(e.ambassador_id) : "", e.ad, e.page, e.welcome_code, e.welcome_used_at ? "yes" : "no", e.welcome_order])];
-    const csv = rows.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n"); logExport();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-early-birds-${todayHarare()}.csv`; a.click();
   };
   v.querySelectorAll("[data-ebdel]").forEach((b) => b.onclick = async () => { const e = byId(L, b.dataset.ebdel);
@@ -1425,7 +1502,7 @@ function vSales(v) {
   document.getElementById("csv").onclick = () => {
     const rows = [["date", "store_code", "ambassador", "item", "quantity", "amount", "currency", "customer", "note"],
       ...D.sales.map((s) => [s.sold_on, s.store_code, byId(D.ambassadors, s.ambassador_id)?.full_name || "", s.item, s.quantity, s.amount, s.currency, s.customer, s.note])];
-    const csv = rows.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map(csvCell).join(",")).join("\n"); logExport();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-sales-${todayHarare()}.csv`; a.click();
   };
 }
@@ -1470,7 +1547,7 @@ function vCommission(v) {
     await busy(b, async () => ok(await db.from("commission_payouts").delete().eq("id", b.dataset.delpay)), "Payment deleted"); refresh(); });
   document.getElementById("ccsv").onclick = () => {
     const out = [["ambassador", "store_code", "pieces_sold", "earned_usd", "paid_usd", "owed_usd"], ...rows.map((r) => [r.a.full_name, r.a.store_code, r.pieces, r.earned.toFixed(2), r.paid.toFixed(2), r.owed.toFixed(2)])];
-    const csv = out.map((r) => r.map((x) => `"${String(x ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const csv = out.map((r) => r.map(csvCell).join(",")).join("\n"); logExport();
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = `birdboost-commission-${todayHarare()}.csv`; a.click();
   };
 }
@@ -1603,19 +1680,57 @@ function vSettings(v) {
     <div class="card" style="margin-bottom:22px"><h3>Links</h3>
       <p class="small">Ambassador portal: <a href="${PORTAL_URL}" target="_blank" rel="noopener">${PORTAL_URL}</a></p>
       <p class="small">This admin page: <a href="${location.href.split("#")[0]}">${location.href.split("#")[0]}</a></p></div>
-    <div class="card"><h3>Admins</h3><p class="small mute">To add an admin: put their email here, then create a login for the same email in Supabase (Authentication, Users, Add user).</p>
-      <div class="who">${D.admins.map((a) => `<div><span>${esc(a.email)}</span>${a.email.toLowerCase() === user.email.toLowerCase() ? '<span class="mute">You</span>' : `<button class="btn bad sm" data-rm="${esc(a.email)}">Remove</button>`}</div>`).join("")}</div>
-      <form id="af" class="row" style="margin-top:12px"><input name="email" type="email" placeholder="email@example.com" required style="flex:1;min-width:200px"><button class="btn">Add admin</button></form></div>`;
+    ${me ? `<div class="card" id="mysec" style="margin-bottom:22px"><h3>Your login security</h3>
+      <p class="small">You are ${me.role === "owner" ? "an <b>owner</b> (can manage admins and security)" : "an <b>admin</b>"}.
+      Two-step login: ${me.mfa_enrolled ? '<span class="pill">On</span>' : '<span class="pill warn">Off</span>'}</p>
+      ${me.mfa_enrolled ? `<p class="small mute">Each login needs your password and the code from your phone.</p>${me.mfa_required_for_all ? "" : `<button class="btn sm" id="mfaoff">Turn off two-step login</button>`}`
+        : `<p class="small mute">Strongly recommended: with it on, a stolen password alone can't open this page.${me.role === "owner" ? " Owners need it to add or remove admins." : ""}</p><button class="btn g sm" id="mfaon">Set up two-step login</button>`}
+      <div id="mfabox" style="margin-top:12px"></div></div>` : ""}
+    ${me && me.role === "owner" ? `<form class="card" id="secf" style="margin-bottom:22px"><h3>Security switches (owners only)</h3>
+      <label class="check"><input type="checkbox" name="req"${me.mfa_required_for_all ? " checked" : ""}> Require two-step login for every admin</label>
+      <label>End admin logins after (hours)<input name="hrs" type="number" min="1" max="72" value="${esc(me.session_hours || 12)}"></label>
+      <button class="btn g sm">Save security switches</button>${me.aal2 ? "" : `<p class="small mute">Log in with two-step login to change these.</p>`}</form>` : ""}
+    <div class="card" style="margin-bottom:22px"><h3>Admins</h3><p class="small mute">${!me ? "To add an admin: put their email here, then create a login for the same email in Supabase (Authentication, Users, Add user)." : me.role === "owner" ? "To add an admin: put their email here, then create a login for the same email in Supabase (Authentication, Users, Add user). Only owners can add or remove admins." : "Only an owner can add or remove admins."}</p>
+      <div class="who">${D.admins.map((a) => `<div><span>${esc(a.email)}${a.role ? ` <span class="pill${a.role === "owner" ? " blue" : ""}">${esc(a.role)}</span>` : ""}</span>${a.email.toLowerCase() === user.email.toLowerCase() ? '<span class="mute">You</span>' : (!me || me.role === "owner") ? `<span>${me ? `<button class="btn sm" data-mk="${esc(a.email)}" data-role="${a.role === "owner" ? "admin" : "owner"}">${a.role === "owner" ? "Make admin" : "Make owner"}</button> ` : ""}<button class="btn bad sm" data-rm="${esc(a.email)}">Remove</button></span>` : ""}</div>`).join("")}</div>
+      ${!me || me.role === "owner" ? `<form id="af" class="row" style="margin-top:12px"><input name="email" type="email" placeholder="email@example.com" required style="flex:1;min-width:200px"><button class="btn">Add admin</button></form>` : ""}</div>
+    ${me ? `<div class="card" id="seclog"><h3>Security log</h3><p class="small mute"><span class="spin"></span></p></div>` : ""}`;
   document.getElementById("sf").onsubmit = async (e) => { e.preventDefault(); const f = e.target;
     const rows = ["whatsapp_link", "welcome_message", "instagram", "tiktok", ...(shopReady ? ["shop_discount_percent", "commission_per_piece"] : []), ...(ebReady ? ["whatsapp_channel_link", "early_bird_percent"] : [])].map((k) => ({ key: k, value: f.elements[k].value.trim() || null }));
     await busy(f.querySelector("button"), async () => ok(await db.from("settings").upsert(rows)), "Settings saved"); refresh(); };
-  document.getElementById("af").onsubmit = async (e) => { e.preventDefault();
+  const af = document.getElementById("af");
+  if (af) af.onsubmit = async (e) => { e.preventDefault();
     await busy(e.target.querySelector("button"), async () => ok(await db.from("admins").insert({ email: e.target.email.value.trim().toLowerCase() })), "Admin added"); refresh(); };
   v.querySelectorAll("[data-rm]").forEach((b) => b.onclick = async () => { if (!confirm(`Remove ${b.dataset.rm} as an admin?`)) return;
-    await busy(b, async () => ok(await db.from("admins").delete().eq("email", b.dataset.rm)), "Removed"); refresh(); });
+    await busy(b, async () => { const r = ok(await db.from("admins").delete().eq("email", b.dataset.rm).select()); if (!r || !r.length) throw new Error("row-level security"); }, "Removed"); refresh(); });
+  v.querySelectorAll("[data-mk]").forEach((b) => b.onclick = async () => { if (!confirm(`Make ${b.dataset.mk} ${b.dataset.role === "owner" ? "an owner" : "an ordinary admin"}?`)) return;
+    await busy(b, async () => { const r = ok(await db.from("admins").update({ role: b.dataset.role }).eq("email", b.dataset.mk).select()); if (!r || !r.length) throw new Error("row-level security"); }, "Updated"); refresh(); });
+  const mon = document.getElementById("mfaon"); if (mon) mon.onclick = () => { mon.remove(); showTwoStepSetup(false, document.getElementById("mfabox")); };
+  const moff = document.getElementById("mfaoff"); if (moff) moff.onclick = async () => {
+    if (!confirm("Turn off two-step login? Your password alone will open this page again.")) return;
+    await busy(moff, async () => { const f = await verifiedFactor(); if (f) ok(await db.auth.mfa.unenroll({ factorId: f.id })); try { await db.rpc("admin_log_event", { p_action: "mfa_removed" }); } catch (x) {} }, "Two-step login is off");
+    await db.auth.refreshSession(); start(); };
+  const secf = document.getElementById("secf"); if (secf) secf.onsubmit = async (e) => { e.preventDefault();
+    await busy(secf.querySelector("button"), async () => ok(await db.rpc("admin_security_set", { p_mfa_required: secf.req.checked, p_session_hours: parseInt(secf.hrs.value, 10) || 12 })), "Security switches saved"); start(); };
+  if (me) fillSecurityLog();
   fillPushAdmin();
 }
 
+
+// The security log (update 12): who changed what, and wrong access codes.
+async function fillSecurityLog() {
+  const box = document.getElementById("seclog"); if (!box) return;
+  const r = await db.rpc("admin_security_overview");
+  if (r.error) { box.innerHTML = `<h3>Security log</h3><p class="small mute">${esc(errText(r.error))}</p>`; return; }
+  const s = r.data, WHAT = { insert: "added", update: "changed", delete: "deleted", login: "logged in", logout: "logged out", export: "downloaded", mfa_enrolled: "turned on two-step login", mfa_removed: "turned off two-step login" };
+  box.innerHTML = `<h3>Security log</h3>
+    <p class="small">Wrong access codes typed in the portal: <b>${esc(s.wrong_codes_24h)}</b> in 24 hours, <b>${esc(s.wrong_codes_15m)}</b> in the last 15 minutes from ${esc(s.networks_15m)} network(s).
+    ${s.lockdown ? '<span class="pill warn">Guessing attack: extra protection is on</span>' : ""}</p>
+    <p class="small mute">Every change made in this admin page is listed here. Nobody can edit or delete these lines.</p>
+    <div class="scroll"><table><thead><tr><th>When</th><th>Who</th><th>What</th><th>Where</th></tr></thead><tbody>
+    ${(s.log || []).map((l) => `<tr><td>${esc(fmt(l.at))}</td><td>${esc(l.actor || "")}</td><td>${esc(WHAT[l.action] || l.action)}${l.label ? " · " + esc(l.label) : ""}${l.changed && l.changed.length ? `<div class="small mute">${esc(l.changed.join(", "))}</div>` : ""}</td><td>${esc((l.target || "").replace(/_/g, " "))}</td></tr>`).join("") || '<tr><td colspan="4" class="mute">Nothing yet.</td></tr>'}
+    </tbody></table></div>`;
+  labelTables(box);
+}
 addEventListener("hashchange", () => { const h = location.hash.slice(1); if (user && TABS.some(([k]) => k === h) && h !== tab) { tab = h; render(); } });
 
 // ---------- start ----------

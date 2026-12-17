@@ -302,3 +302,19 @@ Until step 1 is done, sign-ups still arrive by email (Formspree), without a welc
 - When you post or edit a task or campaign you can now add **Steps** (one per line), a **Reward**, **What to send back**, and a photo (tasks) or a link (campaigns).
 - Ambassadors tap a task or campaign to open it, press **Start**, tick off the steps as they go, and mark it done.
 - In the admin page each task and campaign shows a bar: done, started, opened and not opened. Press **See who** (tasks) or **Progress** (campaigns) to see where each ambassador is, which steps they've ticked, and when.
+
+---
+
+## Security update (update 12)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-12-security.sql`, and press **Run**. The last line shows the admins and their level. You should see your own email with **(owner)**. It's safe to run again.
+
+If the wrong person is marked owner, run this in a new query, with the right email: `update public.admins set role = 'owner' where email = 'you@example.com';`
+
+**Step 2: two-step login.** In the admin page open **Settings**, then **Your login security**, and press **Set up two-step login**. Scan the square with an authenticator app (Google Authenticator, Microsoft Authenticator or Authy) and type the code. From then on each login needs your password and the 6-digit code from your phone. Owners need two-step login to add or remove admins and to change the security switches.
+
+- Lost your phone? In Supabase open **Authentication**, **Users**, click your user, and remove the authenticator under **Multi-factor authentication**. Then set it up again.
+- **Security switches** (owners): require two-step login for every admin, and how many hours an admin login lasts (12 by default).
+- **Security log**: every change made in the admin page (who, what and when) and wrong access codes typed in the portal. Nobody can edit or delete it from the website.
+
+**Step 3: the notification sender.** In Supabase open **Edge Functions**, then **notify**, then **Code**. Replace everything with `portal-setup/notify-function.ts` and press **Deploy**. Keep **Verify JWT** off.
