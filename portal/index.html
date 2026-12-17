@@ -211,6 +211,8 @@ nav.bottom [aria-current=page]{color:var(--g2)}
 .hi p{margin:0}
 .hi h1{margin:2px 0 6px}
 .hi .wm{max-width:46em;color:#d7d9d3}
+.roles{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.roles.me{margin:0 0 10px}
 .dash{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:0 32px;align-items:start}
 .colB{position:sticky;top:76px;padding-top:34px}
 .colB .storecode{margin-bottom:12px}
@@ -324,6 +326,9 @@ async function load() {
   // Profile, campaigns, posts and journey (only once update 05 has been run).
   data.world = null;
   try { const w = await db.rpc("amb_world", { p_code: code }); if (w.data && !w.data.error && !w.error) data.world = w.data; } catch (e) {}
+  // Your roles, like Designer (only once update 11 has been run).
+  data.roles = [];
+  try { const r = await db.rpc("amb_roles", { p_code: code }); if (r.data && !r.data.error && !r.error) data.roles = (r.data.roles || []).filter(Boolean); } catch (e) {}
   // Steps, rewards and your progress on tasks and campaigns (only once update 10 has been run).
   data.details = null;
   try { const d = await db.rpc("amb_details", { p_code: code }); if (d.data && !d.data.error && !d.error) data.details = d.data; } catch (e) {}
@@ -398,7 +403,7 @@ function render() {
   app.innerHTML = `<div class="shell">
     <aside class="side" aria-label="Menu">
       <a class="brand" href="#home" data-tab="home"><span class="logo"></span><span>THE <em>FLOCK</em></span></a>
-      <div class="whoami">${avatar(W().profile || {})}<div><b>${esc(me.name)}</b><span class="small mute">${esc(rankOf(data.sales.count || 0))}</span></div></div>
+      <div class="whoami">${avatar(W().profile || {})}<div><b>${esc(me.name)}</b><span class="small mute">${esc((data.roles || []).length ? data.roles.join(" · ") : rankOf(data.sales.count || 0))}</span></div></div>
       <nav class="snav">${TABS.map(([k, n]) => link(k, n)).join("")}</nav>
       <div class="sidecode"><span class="eyb">Your store code</span><code>${esc(me.store_code)}</code><button class="btn sm" data-copy>Copy</button></div>
       <button class="btn sm" data-logout>Log out</button>
@@ -463,6 +468,8 @@ function flockCard() {
 // ---------- Home: where you are on your Birdboost journey ----------
 const W = () => data.world || { profile: {}, campaigns: [], submissions: [], received: [], facts: {} };
 const initials = (n) => esc((n || "?").trim().charAt(0).toUpperCase());
+// Roles Birdboost gave you (set by an admin), shown as small labels.
+const rolePills = (where) => (data.roles || []).length ? `<div class="roles${where === "me" ? " me" : ""}" aria-label="Your roles">${data.roles.map((r) => `<span class="pill g">${esc(r)}</span>`).join("")}</div>` : "";
 const avatar = (p, big) => `<div class="avatar${big ? " big" : ""}"${safeUrl(p.photo) ? ` style="background-image:url('${esc(p.photo)}')" role="img" aria-label="Your photo"` : ""}>${safeUrl(p.photo) ? "" : initials(data.me.name)}</div>`;
 function journeySteps() {
   const w = W(), f = w.facts || {}, p = w.profile || {};
@@ -529,7 +536,7 @@ function viewHome(v) {
     ${perks ? `<div class="secth"><h2>Rewards</h2><span class="idx">For the Flock</span></div><p class="brief">${esc(perks)}</p>` : ""}</div>` : "",
   };
   v.innerHTML = `<div class="pushhint" id="pushhint" hidden></div>
-    <div class="hi"><p class="mute">Welcome back</p><h1>${esc(me.name.split(" ")[0])}</h1>${data.settings.welcome_message ? `<p class="wm">${esc(data.settings.welcome_message)}</p>` : ""}</div>
+    <div class="hi"><p class="mute">Welcome back</p><h1>${esc(me.name.split(" ")[0])}</h1>${rolePills()}${data.settings.welcome_message ? `<p class="wm">${esc(data.settings.welcome_message)}</p>` : ""}</div>
     <div class="dash"><div class="colA">${blocks.next}${blocks.camp}${blocks.journey}${blocks.fits}</div><div class="colB">${blocks.code}${blocks.stats}${blocks.flock}${blocks.numbers}</div></div>`;
   v.querySelectorAll("[data-camp]").forEach((b) => b.addEventListener("click", () => { postPrefill.campaign = b.dataset.camp; }, true));
   v.querySelectorAll("[data-cdone],[data-cundo]").forEach((b) => b.onclick = () => act(b, () => rpc("amb_campaign_done", { p_campaign: b.dataset.cdone || b.dataset.cundo, p_done: !!b.dataset.cdone }), b.dataset.cdone ? "Nice. Marked as done." : "Okay"));
@@ -618,7 +625,7 @@ function viewMe(v) {
   const pub = new URL("../#people", location.href).href;
   v.innerHTML = `<div class="melinks"><button data-go="store">${ICONS.store}Preview store</button><button data-go="chat">${ICONS.chat}Chat and WhatsApp</button></div><div class="secth"><h2>Your profile</h2><span class="idx">${p.show_publicly ? "Public" : "Only you can see it"}</span></div>
     ${data.world ? `<form id="mef">
-      <div class="me-head">${avatar(p, true)}<div><h3 style="margin:0">${esc(me.name)}</h3>${me.city || p.city ? `<p class="small mute" style="margin:2px 0 8px">${esc(me.city || p.city)}</p>` : ""}
+      <div class="me-head">${avatar(p, true)}<div><h3 style="margin:0">${esc(me.name)}</h3>${me.city || p.city ? `<p class="small mute" style="margin:2px 0 8px">${esc(me.city || p.city)}</p>` : ""}${rolePills("me")}
         <label class="btn sm" style="position:relative;overflow:hidden">${p.photo ? "Change photo" : "Add a photo"}<input type="file" name="photo" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a profile photo"></label>
         ${p.photo ? `<button type="button" class="btn sm" id="rmph">Remove</button>` : ""}<div class="small mute" id="phs"></div></div></div>
       <label style="margin-top:16px">About you<textarea name="bio" maxlength="400" rows="3" placeholder="Who you are, what you're into, what Birdboost means to you">${esc(p.bio || "")}</textarea></label>
@@ -627,7 +634,7 @@ function viewMe(v) {
       <label class="switch" style="margin-top:16px"><input type="checkbox" name="show"${p.show_publicly ? " checked" : ""}><span><b>Show me on the Birdboost website</b><br><span class="small mute">Your photo, first name, city, style line and the posts Birdboost picks appear on the ambassadors page and on the pieces you wear. Your access code, phone and email are never shown.</span></span></label>
       <button class="btn g" style="margin-top:16px;width:100%" id="mesave">Save my profile</button>
       ${p.show_publicly ? `<p class="small" style="margin-top:10px"><a href="${esc(pub)}" target="_blank" rel="noopener">See the public ambassadors page</a></p>` : ""}
-    </form>` : `<div class="me-head">${avatar({}, true)}<div><h3 style="margin:0">${esc(me.name)}</h3></div></div><p class="small mute">Profile editing switches on after a Birdboost admin finishes one setup step.</p>`}
+    </form>` : `<div class="me-head">${avatar({}, true)}<div><h3 style="margin:0">${esc(me.name)}</h3>${rolePills("me")}</div></div><p class="small mute">Profile editing switches on after a Birdboost admin finishes one setup step.</p>`}
     ${data.world ? `<div class="secth"><h2>All my posts</h2><span class="idx">${(w.submissions || []).length}</span></div>${fitsGrid(w.submissions || [], true)}` : ""}
     <div id="pushwrap"${pushKey() ? "" : " hidden"}><div class="secth"><h2>Notifications</h2></div><div id="pushbox"></div></div>
     <div class="secth"><h2>More</h2></div>

@@ -48,6 +48,12 @@ td .btn{margin:2px 0}
 /* filters */
 .filters{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .filters input{flex:1;min-width:200px}
+.roles{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
+.roles .pill{font-size:11px;padding:2px 8px}
+.rolepick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.rolepick .chip[aria-pressed=true]{background:#173a16;color:var(--g2);border-color:var(--g)}
+.roleadd{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.roleadd input{flex:1;min-width:160px;margin:0}
 .chip{background:none;border:1px solid var(--line);color:var(--mute);font:600 14px Inter,sans-serif;padding:8px 14px;border-radius:999px;cursor:pointer}
 .chip[aria-pressed=true]{background:var(--card2);color:var(--ink);border-color:#555}
 .sub{display:flex;align-items:baseline;gap:10px;margin:26px 0 12px}
@@ -202,7 +208,7 @@ let db, user, tab = location.hash.slice(1) || "overview", ebReady = false;
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboostinc.com/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
-let shopReady = false, worldReady = false, commReady = false, progReady = false;
+let shopReady = false, worldReady = false, commReady = false, progReady = false, rolesReady = false;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -304,6 +310,9 @@ async function loadAll() {
   // Task and campaign progress (once update-10 has been run).
   const [tpg, cpg] = await Promise.all([db.from("task_progress").select("*"), db.from("campaign_progress").select("*")]);
   progReady = !tpg.error; D.task_progress = progReady ? tpg.data || [] : []; D.campaign_progress = cpg.error ? [] : cpg.data || [];
+  // Roles for ambassadors (once update-11 has been run).
+  const rl = await db.from("ambassadors").select("roles").limit(1);
+  rolesReady = !rl.error;
   // Applications, content and campaigns (once update-05 has been run).
   const [ap, sb, cp, cpp, rc] = await Promise.all([t("applications"), t("submissions"), t("campaigns"), db.from("campaign_people").select("*"), t("received", "received_on")]);
   worldReady = !ap.error && !sb.error && !cp.error;
@@ -496,7 +505,16 @@ function codeNote(a) {
   if (a.code_expires_at && new Date(a.code_expires_at) < new Date()) return '<div class="small" style="color:var(--warn)">Code expired</div>';
   return a.code_expires_at ? `<div class="small mute">until ${fmt(a.code_expires_at, false)}</div>` : "";
 }
-let ambFilter = "all";
+// Roles (update 11): labels like Designer or Photographer. An ambassador can have more than one.
+const ROLE_PRESETS = ["Designer", "Photographer", "Videographer", "Content creator", "Model", "Stylist", "Event host", "Sales"];
+const rolesOf = (a) => Array.isArray(a && a.roles) ? a.roles.filter(Boolean) : [];
+function allRoles() {
+  const seen = new Map();
+  [...ROLE_PRESETS, ...D.ambassadors.flatMap(rolesOf)].forEach((r) => { const k = r.toLowerCase(); if (!seen.has(k)) seen.set(k, r); });
+  return [...seen.values()];
+}
+const rolePills = (a) => rolesOf(a).length ? `<div class="roles">${rolesOf(a).map((r) => `<span class="pill blue">${esc(r)}</span>`).join("")}</div>` : "";
+let ambFilter = "all", roleFilter = "";
 function vAmb(v) {
   const n = D.ambassadors.length, active = D.ambassadors.filter((a) => a.is_active !== false).length, at = attention();
   const items = [
@@ -512,7 +530,8 @@ function vAmb(v) {
   v.innerHTML = `<div class="bar"><h2>Ambassadors</h2><button class="btn g" id="add">+ Add ambassador</button></div>
     <div class="kpis"><div class="kpi"><b>${n}</b><span>ambassadors</span></div><div class="kpi"><b>${active}</b><span>active</span></div>
       <div class="kpi"><b>${D.ambassadors.filter((a) => a.code_last_used).length}</b><span>have logged in</span></div></div>
-    ${n ? `<div class="filters"><input id="q" type="search" placeholder="Search name, city or code" aria-label="Search ambassadors">
+    ${n ? `<div class="filters"><input id="q" type="search" placeholder="Search name, city, role or code" aria-label="Search ambassadors">
+      ${rolesReady ? `<select id="rolef" aria-label="Filter by role" style="width:auto;margin:0"><option value="">All roles</option>${allRoles().filter((r) => D.ambassadors.some((a) => rolesOf(a).some((x) => x.toLowerCase() === r.toLowerCase()))).map((r) => `<option value="${esc(r)}"${roleFilter.toLowerCase() === r.toLowerCase() ? " selected" : ""}>${esc(r)}</option>`).join("")}<option value="__none"${roleFilter === "__none" ? " selected" : ""}>No role yet</option></select>` : ""}
       <div class="row" role="group" aria-label="Show">${[["all", "All"], ["active", "Active"], ["pending", "Not logged in yet"], ["new", "New"], ["top", "Top performers"], ...(worldReady ? [["campaign", "In a campaign"], ["review", "Needs review"]] : []), ["inactive", "Inactive"], ["expiring", "Code expiring"]].map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${ambFilter === k}">${l}</button>`).join("")}</div></div>
     <div class="tablewrap"><table><thead><tr><th>Ambassador</th><th>Status</th><th>Access code</th><th>Actions</th><th>Last login</th><th>Tasks</th><th>Sold</th></tr></thead><tbody id="rows"></tbody></table></div>
     <p class="small mute" id="count" style="margin-top:8px"></p>`
@@ -533,10 +552,13 @@ function vAmb(v) {
     + D.event_people.filter((p) => p.ambassador_id === a.id && p.status === "assigned").length + D.task_done.filter((t) => t.ambassador_id === a.id).length;
   const draw = (q = "") => {
     q = q.toLowerCase();
-    const list = D.ambassadors.filter(match[ambFilter] || match.all).filter((a) => !q || [a.full_name, a.city, a.store_code, a.access_code].join(" ").toLowerCase().includes(q));
+    const rf = roleFilter.toLowerCase();
+    const list = D.ambassadors.filter(match[ambFilter] || match.all)
+      .filter((a) => !rf || (rf === "__none" ? !rolesOf(a).length : rolesOf(a).some((r) => r.toLowerCase() === rf)))
+      .filter((a) => !q || [a.full_name, a.city, a.store_code, a.access_code, ...rolesOf(a)].join(" ").toLowerCase().includes(q));
     if (ambFilter === "top") list.sort((x, y) => score(y) - score(x));
     rows.innerHTML = list.map((a) => `<tr${a.is_active === false ? ' style="opacity:.75"' : ""}>
-      <td class="lead"><button class="linkish" data-open="${a.id}">${esc(a.full_name)}</button><div class="small mute">${esc(a.city || "")}${a.city ? " · " : ""}store code <code>${esc(a.store_code)}</code></div></td>
+      <td class="lead"><button class="linkish" data-open="${a.id}">${esc(a.full_name)}</button><div class="small mute">${esc(a.city || "")}${a.city ? " · " : ""}store code <code>${esc(a.store_code)}</code></div>${rolePills(a)}</td>
       <td>${statusPill(a)}</td>
       <td><div style="text-align:inherit"><code style="font-weight:700">${esc(pretty(a.access_code))}</code>${codeNote(a)}</div></td>
       <td class="acts"><div class="row" style="flex-wrap:nowrap">${a.is_active === false ? `<button class="btn g sm" data-act="${a.id}" aria-label="Activate ${esc(a.full_name)}">Activate</button>` : `<button class="btn bad sm" data-deact="${a.id}" aria-label="Deactivate ${esc(a.full_name)}">Deactivate</button>`}
@@ -550,9 +572,10 @@ function vAmb(v) {
     rows.querySelectorAll("[data-code]").forEach((b) => b.onclick = () => changeCode(b.dataset.code));
     rows.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => setActive(b, b.dataset.act, true));
     rows.querySelectorAll("[data-deact]").forEach((b) => b.onclick = () => setActive(b, b.dataset.deact, false));
-    const clr = document.getElementById("clr"); if (clr) clr.onclick = () => { ambFilter = "all"; document.getElementById("q").value = ""; render(); };
+    const clr = document.getElementById("clr"); if (clr) clr.onclick = () => { ambFilter = "all"; roleFilter = ""; document.getElementById("q").value = ""; render(); };
   };
   v.querySelectorAll("[data-f]").forEach((b) => b.onclick = () => { ambFilter = b.dataset.f; v.querySelectorAll("[data-f]").forEach((c) => c.setAttribute("aria-pressed", c === b)); draw(document.getElementById("q").value); });
+  const rsel = document.getElementById("rolef"); if (rsel) rsel.onchange = () => { roleFilter = rsel.value; draw(document.getElementById("q").value); };
   draw(); document.getElementById("q").oninput = (e) => draw(e.target.value);
 }
 // Switch an account on or off. Nothing is deleted: the code, history and sales stay.
@@ -676,12 +699,37 @@ function manageAmbassador(id) {
       <p class="small">Store code <b>${esc(a.store_code)}</b> · ${salesQty(id)} pieces sold · ${D.task_done.filter((t) => t.ambassador_id === id).length} tasks done</p>
       ${evs.length ? `<p class="small">${evs.map((p) => `${esc(p.ev.title)} <span class="pill">${p.status}</span>`).join("<br>")}</p>` : `<p class="small mute">No events yet.</p>`}
       ${sales.length ? `<p class="small mute">Latest sale: ${esc(sales[0].item || "")} on ${fmt(sales[0].sold_on, false)}</p>` : ""}</div>
+    ${rolesReady ? `<div class="card" style="margin-bottom:14px" id="rolecard"><h3>Roles</h3>
+      <p class="small mute">What ${esc(a.full_name.split(" ")[0])} does for Birdboost. Tap to switch a role on or off. They can have more than one, and they see them in their portal.</p>
+      <div class="rolepick" role="group" aria-label="Roles">${[...new Set([...allRoles(), ...rolesOf(a)])].map((r) => `<button type="button" class="chip" data-role="${esc(r)}" aria-pressed="${rolesOf(a).some((x) => x.toLowerCase() === r.toLowerCase())}">${esc(r)}</button>`).join("")}</div>
+      <div class="roleadd"><input id="newrole" maxlength="40" placeholder="Another role, e.g. Tailor" aria-label="Add another role"><button type="button" class="btn sm" id="addrole">Add</button></div>
+      <button type="button" class="btn g sm" id="saveroles" style="margin-top:12px">Save roles</button></div>` : ""}
     ${worldCard(id)}
     <form id="f"><h3>Details</h3><div class="grid2">${fieldsHtml([...AMB_FIELDS.slice(0, 6), { k: "store_code", label: "Store code", req: true }, AMB_FIELDS[6]], a)}</div>
       <div class="row" style="justify-content:space-between"><button class="btn g">Save details</button><button type="button" class="btn bad sm" id="del">Delete ambassador</button></div></form>`);
   const upd = async (btn, patch, msg) => { await busy(btn, async () => ok(await db.from("ambassadors").update(patch).eq("id", id)), msg); await loadAll(); render(); manageAmbassador(id); };
   document.getElementById("show").onclick = () => showInvite(a);
   wireWorldCard(id);
+  const rc = document.getElementById("rolecard");
+  if (rc) {
+    const wire = (b) => b.onclick = () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true");
+    rc.querySelectorAll("[data-role]").forEach(wire);
+    const nr = document.getElementById("newrole");
+    const add = () => {
+      const r = nr.value.replace(/\s+/g, " ").trim().slice(0, 40); if (!r) return;
+      const have = [...rc.querySelectorAll("[data-role]")].find((b) => b.dataset.role.toLowerCase() === r.toLowerCase());
+      if (have) have.setAttribute("aria-pressed", "true");
+      else { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.dataset.role = r; b.textContent = r; b.setAttribute("aria-pressed", "true"); wire(b); rc.querySelector(".rolepick").appendChild(b); }
+      nr.value = ""; nr.focus();
+    };
+    document.getElementById("addrole").onclick = add;
+    nr.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } };
+    document.getElementById("saveroles").onclick = (e) => {
+      if (nr.value.trim()) add();
+      const roles = [...rc.querySelectorAll('[data-role][aria-pressed="true"]')].map((b) => b.dataset.role);
+      upd(e.currentTarget, { roles }, roles.length ? "Roles saved" : "Roles cleared");
+    };
+  }
   const rv = document.getElementById("revoke"); if (rv) rv.onclick = (e) => { if (confirm(`Revoke ${a.full_name}'s code? They'll be logged out straight away.`)) upd(e.currentTarget, { code_status: "revoked" }, "Code revoked"); };
   const rs = document.getElementById("restore"); if (rs) rs.onclick = (e) => upd(e.currentTarget, { code_status: "active" }, "Code switched back on");
   document.getElementById("newc").onclick = () => changeCode(id, true);
@@ -847,7 +895,7 @@ function eventTeam(id) {
   const list = [...D.ambassadors].sort((x, y) => (order[st(x.id)?.status] ?? 9) - (order[st(y.id)?.status] ?? 9) || x.full_name.localeCompare(y.full_name));
   openDlg(e.title, `<p class="small mute">Applied: they asked to go. Suggested: you'd like them there, and they can accept. On the team: confirmed. Ambassadors see their status in the portal.</p>
     <div class="tablewrap"><table><thead><tr><th>Ambassador</th><th>Status</th></tr></thead><tbody>${list.map((a) => { const p = st(a.id);
-      return `<tr><td><b>${esc(a.full_name)}</b>${a.is_active === false ? ' <span class="pill bad">Inactive</span>' : ""}<div class="small mute">${esc(a.city || "")}</div>${p && p.message ? `<div class="small">“${esc(p.message)}”</div>` : ""}</td>
+      return `<tr><td><b>${esc(a.full_name)}</b>${a.is_active === false ? ' <span class="pill bad">Inactive</span>' : ""}<div class="small mute">${esc(a.city || "")}</div>${rolePills(a)}${p && p.message ? `<div class="small">“${esc(p.message)}”</div>` : ""}</td>
       <td><select data-amb="${a.id}" aria-label="Status for ${esc(a.full_name)}">${[["", "Not involved"], ["suggested", "Suggest them"], ["applied", "Applied"], ["assigned", "On the team"], ["declined", "Declined"]]
         .map(([k, n]) => `<option value="${k}"${(p?.status || "") === k ? " selected" : ""}>${n}</option>`).join("")}</select></td></tr>`; }).join("") || `<tr><td colspan="2" class="mute">Add ambassadors first.</td></tr>`}</tbody></table></div>`);
   dlg.querySelectorAll("select[data-amb]").forEach((s) => s.onchange = async () => {
@@ -1203,7 +1251,7 @@ function campaignPeople(id) {
   openDlg(c.title, `<p class="small mute">Tick who's in this campaign. They'll see it on their home page. They mark it finished themselves, or you can.</p>
     <div class="row" style="margin-bottom:10px"><button class="btn sm" id="all">Add everyone active</button></div>
     <div class="tablewrap"><table><thead><tr><th>Ambassador</th><th>In it</th><th>Posts</th></tr></thead><tbody>${list.map((a) => { const p = st(a.id);
-      return `<tr><td><b>${esc(a.full_name)}</b><div class="small mute">${esc(a.city || "")}</div></td>
+      return `<tr><td><b>${esc(a.full_name)}</b><div class="small mute">${esc(a.city || "")}</div>${rolePills(a)}</td>
       <td><select data-amb="${a.id}" aria-label="${esc(a.full_name)} in this campaign"><option value="">Not in it</option><option value="assigned"${p && p.status === "assigned" ? " selected" : ""}>In it</option><option value="done"${p && p.status === "done" ? " selected" : ""}>Finished</option></select></td>
       <td>${D.submissions.filter((s) => s.campaign_id === id && s.ambassador_id === a.id).length}</td></tr>`; }).join("") || `<tr><td colspan="3" class="mute">Add ambassadors first.</td></tr>`}</tbody></table></div>`);
   const save = async (aid, val) => {
