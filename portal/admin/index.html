@@ -1151,7 +1151,11 @@ function parseApplications(text) {
     const sub = line.match(/^\s*Submitted\s+(\d{1,2}:\d{2}\s*[AP]M)\s*-\s*(.+)$/i);
     if (sub) { if (cur) cur._date = sub[2].trim() + " " + sub[1].trim(); key = null; return; }
     if (/^\s*Mark as spam/i.test(line)) { key = null; return; }
-    const m = line.match(/^\s*\*{0,2}([A-Za-z_][A-Za-z_ ]{0,24}?)\*{0,2}\s*:\s*(.*)$/), k = m && APP_KEYS[m[1].trim().toLowerCase()];
+    // Either "name: Bradley" on one line, or (how many mail apps show it)
+    // "name" alone on one line with the answer on the next.
+    let m = line.match(/^\s*\*{0,2}([A-Za-z_][A-Za-z_ ]{0,24}?)\*{0,2}\s*:\s*(.*)$/), k = m && APP_KEYS[m[1].trim().toLowerCase()];
+    if (!k) { const b = line.match(/^\s*\*{0,2}([A-Za-z_][A-Za-z_ ]{0,24}?)\*{0,2}\s*$/), bk = b && APP_KEYS[b[1].trim().toLowerCase()];
+      if (bk && bk !== "_date") { m = [line, b[1], ""]; k = bk; } }
     if (k) {
       if (k === "name" && cur && cur.name) { push(); cur = null; }
       cur = cur || {}; key = k; if (k !== "_skip" && m[2].trim()) cur[k] = (cur[k] ? cur[k] + " " : "") + m[2].trim();
