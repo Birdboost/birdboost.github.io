@@ -9,10 +9,12 @@
 --   * Each ambassador can have their own % (for example a top seller on
 --     15% while everyone else is on 10%). Leave it empty and they get the
 --     default % from Settings.
---   * The % replaces "commission per piece". Per piece is only used when
---     no % is set, so nothing changes until you fill in a %.
---   * Every sale still remembers the commission it earned. If you change
---     a % later, sales already recorded keep what they earned.
+--   * The % replaces "commission per piece" completely. Per piece is
+--     switched off and no longer used for new sales.
+--   * Sales recorded under the old per-piece amount are switched to the %
+--     too, once you set it.
+--   * Every sale remembers the commission it earned. If you change a %
+--     later, sales already recorded keep what they earned.
 --   * Ambassadors see their %, what they've earned, what's been paid to
 --     them and what's still coming, in their portal.
 -- =====================================================================
@@ -48,23 +50,24 @@ language sql stable security definer set search_path = public as $$
 $$;
 revoke execute on function public._amb_commission_pct(uuid) from public, anon, authenticated;
 
--- What one sale earns, by today's rules:
---   % set:          amount x % (a sale with no amount earns nothing until the amount is filled in)
---   no %, per piece: quantity x per piece (the old way)
---   neither:        null (nothing yet)
+-- What one sale earns: amount x %. Nothing yet if no % is set or the
+-- sale has no amount (it's filled in once both are there).
 create or replace function public._commission_for(p_amb uuid, p_amount numeric, p_qty int) returns numeric
 language plpgsql stable security definer set search_path = public as $$
-declare v_pct numeric := public._amb_commission_pct(p_amb); v_piece numeric;
+declare v_pct numeric := public._amb_commission_pct(p_amb);
 begin
-  if p_amb is null then return null; end if;
-  if v_pct is not null then
-    if p_amount is null then return null; end if;
-    return round(p_amount * v_pct / 100, 2);
-  end if;
-  v_piece := public._setting_num('commission_per_piece');
-  if v_piece > 0 then return round(coalesce(p_qty, 1) * v_piece, 2); end if;
-  return null;
+  if p_amb is null or v_pct is null or p_amount is null then return null; end if;
+  return round(p_amount * v_pct / 100, 2);
 end $$;
+
+-- Per piece is switched off: percentages only from now on. Sales that
+-- earned a per-piece amount are worked out again as a % (as soon as you
+-- set the % in Settings). This only happens once: the first time this
+-- file runs while per piece still has a value.
+update public.sales set commission = null
+ where commission is not null
+   and exists (select 1 from public.settings where key = 'commission_per_piece' and nullif(trim(value), '') is not null);
+update public.settings set value = null where key = 'commission_per_piece' and value is not null;
 revoke execute on function public._commission_for(uuid, numeric, int) from public, anon, authenticated;
 
 -- Work out a sale's commission when it's recorded, and again if its amount,
@@ -93,7 +96,7 @@ create trigger sales_zz_commission before insert or update of amount, quantity, 
 create or replace function public._fill_missing_commission() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if new.key in ('commission_percent', 'commission_per_piece') then
+  if new.key = 'commission_percent' then
     update public.sales s set commission = public._commission_for(s.ambassador_id, s.amount, s.quantity)
      where s.commission is null and s.ambassador_id is not null;
   end if;
@@ -131,7 +134,6 @@ begin
   select coalesce(sum(amount), 0) into v_paid from public.commission_payouts where ambassador_id = me.id;
   return jsonb_build_object(
     'percent', public._amb_commission_pct(me.id),
-    'per_piece', case when public._setting_num('commission_per_piece') > 0 then public._setting_num('commission_per_piece') end,
     'earned', round(v_earned, 2),
     'paid', round(v_paid, 2),
     'owed', round(greatest(v_earned - v_paid, 0), 2),

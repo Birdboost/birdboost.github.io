@@ -1523,8 +1523,7 @@ function vSales(v) {
 }
 // ================= COMMISSION (update 9) =================
 // Earned = each sale's commission (saved when the sale was recorded). Owed = earned minus what's been paid.
-// Update 14: a % of each sale's amount (the default in Settings, or the ambassador's own %). Per piece is only used when no % is set.
-function commRate() { const r = parseFloat(D.settings.commission_per_piece); return r > 0 ? r : 0; }
+// Update 14: a % of each sale's amount (the default in Settings, or the ambassador's own %). Per piece is gone.
 function defPct() { const r = pctReady ? parseFloat(D.settings.commission_percent) : NaN; return r > 0 ? r : 0; }
 function ownPct(a) { const r = a && a.commission_percent != null ? Number(a.commission_percent) : NaN; return r >= 0 ? r : null; }
 function pctOf(a) { const own = ownPct(a); const r = own != null ? own : defPct(); return r > 0 ? r : 0; }
@@ -1533,10 +1532,9 @@ const pctTxt = (n) => `${+Number(n).toFixed(2)}%`;
 function saleComm(s) {
   if (s.commission != null) return Number(s.commission);
   const p = pctOf(byId(D.ambassadors, s.ambassador_id));
-  if (p) return s.amount == null ? 0 : Math.round(Number(s.amount) * p) / 100;
-  return (s.quantity || 0) * commRate();
+  return p && s.amount != null ? Math.round(Number(s.amount) * p) / 100 : 0;
 }
-function rateLabel(a) { const p = pctOf(a); return p ? pctTxt(p) + (ownPct(a) != null ? " (own)" : "") : commRate() ? money(commRate(), "USD") + " a piece" : "—"; }
+function rateLabel(a) { const p = pctOf(a); return p ? pctTxt(p) + (ownPct(a) != null ? " (own)" : "") : "—"; }
 function commissionRows() {
   return D.ambassadors.map((a) => {
     const sales = D.sales.filter((x) => x.ambassador_id === a.id), pays = (D.payouts || []).filter((p) => p.ambassador_id === a.id);
@@ -1545,18 +1543,17 @@ function commissionRows() {
   }).filter((r) => r.earned || r.paid).sort((x, y) => y.owed - x.owed || y.earned - x.earned);
 }
 function vCommission(v) {
-  const rate = commRate(), pct = defPct(), anyRate = pctMode() || rate, rows = commissionRows(), usd = (n) => esc(money(n, "USD"));
+  const pct = defPct(), anyRate = pctMode(), rows = commissionRows(), usd = (n) => esc(money(n, "USD"));
   const noAmount = pctMode() ? D.sales.filter((s) => s.ambassador_id && s.amount == null && pctOf(byId(D.ambassadors, s.ambassador_id))).length : 0;
   const owedTotal = rows.reduce((n, r) => n + Math.max(r.owed, 0), 0), paidTotal = rows.reduce((n, r) => n + r.paid, 0);
   const owing = rows.filter((r) => r.owed > 0.004);
   v.innerHTML = `<div class="bar"><h2>Commission</h2><div class="row"><button class="btn sm" id="ccsv"${rows.length ? "" : " disabled"}>Download CSV</button><button class="btn g" id="addpay"${D.ambassadors.length ? "" : " disabled"}>+ Record a payment</button></div></div>
     <p class="mute">What each ambassador has earned from sales with their store code, what you've paid them, and what you still owe. When you pay someone, press “Mark as paid” so it's recorded.</p>
-    ${anyRate ? "" : `<div class="panel" style="border-color:var(--warn)"><p><b>Set the commission first.</b> ${pctReady ? "Go to Settings and fill in “Ambassador commission (% of each sale)”." : shopReady ? "Go to Settings and fill in “Ambassador commission per piece sold”." : "It's in Settings once The Nest update is run."} Sales recorded after that earn commission automatically.</p>${shopReady || pctReady ? '<button class="btn sm" data-go="settings">Open Settings</button>' : ""}</div>`}
+    ${anyRate ? "" : `<div class="panel" style="border-color:var(--warn)"><p><b>Set the commission first.</b> ${pctReady ? "Go to Settings and fill in “Ambassador commission (% of each sale)”." : "Run update 14 in Supabase first (see the setup guide), then fill in the % in Settings."} Sales recorded after that earn commission automatically.</p>${pctReady ? '<button class="btn sm" data-go="settings">Open Settings</button>' : ""}</div>`}
     ${noAmount ? `<div class="panel" style="border-color:var(--warn)"><p><b>${noAmount} sale${noAmount === 1 ? " has" : "s have"} no amount</b>, so ${noAmount === 1 ? "it earns" : "they earn"} no commission. Commission is a % of the amount: delete ${noAmount === 1 ? "it" : "them"} under Sales and record ${noAmount === 1 ? "it" : "them"} again with the total paid.</p><button class="btn sm" data-go="sales">Open Sales</button></div>` : ""}
     <div class="kpis"><div class="kpi"><b>${usd(owedTotal)}</b><span>owed now${owing.length ? ` to ${owing.length} ambassador${owing.length === 1 ? "" : "s"}` : ""}</span></div>
       <div class="kpi"><b>${usd(paidTotal)}</b><span>paid so far</span></div>
-      ${pctReady && (pct || !rate) ? `<div class="kpi"><b>${pct ? esc(pctTxt(pct)) : "—"}</b><span>of each sale${pct ? "" : " (not set)"}${D.ambassadors.some((a) => ownPct(a) != null) ? ", some have their own %" : ""}</span></div>`
-        : `<div class="kpi"><b>${rate ? usd(rate) : "—"}</b><span>per piece sold${rate ? "" : " (not set)"}</span></div>`}</div>
+      <div class="kpi"><b>${pct ? esc(pctTxt(pct)) : "—"}</b><span>of each sale${pct ? "" : " (not set)"}${D.ambassadors.some((a) => ownPct(a) != null) ? ", some have their own %" : ""}</span></div></div>
     <h3>Who's owed what</h3>
     ${rows.length ? `<div class="tablewrap" style="margin-bottom:22px"><table><thead><tr><th>Ambassador</th><th>Rate</th><th>Pieces sold</th><th>Earned</th><th>Paid</th><th>Owed now</th><th></th></tr></thead><tbody>
       ${rows.map((r) => `<tr><td class="lead"><b>${esc(r.a.full_name)}</b><div class="small mute"><code>${esc(r.a.store_code)}</code>${r.last ? ` · last paid ${fmt(r.last.paid_on, false)}` : ""}</div></td>
@@ -1704,9 +1701,9 @@ function vSettings(v) {
       ${ebReady ? `<label style="grid-column:1/-1">Early Birds: WhatsApp Channel link<input name="whatsapp_channel_link" type="url" value="${esc(S.whatsapp_channel_link || "")}" placeholder="https://whatsapp.com/channel/..."><span class="hint">The “Join the WhatsApp Channel” button on the website. In WhatsApp: Updates tab, open your channel, tap its name, then “Share” or “Copy link”. Leave empty to hide the button.</span></label>
       <label>Early Birds welcome discount (%)<input name="early_bird_percent" type="number" min="0" max="90" step="1" value="${esc(S.early_bird_percent || "")}"><span class="hint">Off the first order, with the personal code each Early Bird gets when they join. Leave empty for no discount.</span></label>` : ""}
       ${shopReady ? `<label>Discount for customers using an ambassador code (%)<input name="shop_discount_percent" type="number" min="0" max="90" step="1" value="${esc(S.shop_discount_percent || "")}"><span class="hint">Shown in the Nest at checkout. Leave empty to agree the discount on WhatsApp.</span></label>
-      ${pctReady ? "" : `<label>Ambassador commission per piece sold<input name="commission_per_piece" type="number" min="0" step="0.01" value="${esc(S.commission_per_piece || "")}"><span class="hint">Shown on each ambassador's dashboard, worked out from the sales you record. Leave empty to hide it.</span></label>`}` : ""}
-      ${pctReady ? `<label>Ambassador commission (% of each sale)<input name="commission_percent" type="number" min="0" max="100" step="0.5" value="${esc(S.commission_percent || "")}" placeholder="e.g. 10"><span class="hint">Ambassadors earn this % of the amount of every sale made with their store code. To give someone a different %, open them under Ambassadors. Sales already recorded keep what they earned.</span></label>
-      ${S.commission_per_piece ? `<label>Old way: commission per piece sold<input name="commission_per_piece" type="number" min="0" step="0.01" value="${esc(S.commission_per_piece || "")}"><span class="hint">Only used when no % is set. Empty this once you use a %.</span></label>` : ""}` : ""}</div>
+` : ""}
+      ${pctReady ? `<label>Ambassador commission (% of each sale)<input name="commission_percent" type="number" min="0" max="100" step="0.5" value="${esc(S.commission_percent || "")}" placeholder="e.g. 10"><span class="hint">Ambassadors earn this % of the amount of every sale made with their store code. To give someone a different %, open them under Ambassadors. Sales already recorded keep what they earned.</span></label>`
+        : `<p class="small" style="grid-column:1/-1;color:var(--warn)"><b>Ambassador commission is now a % of each sale.</b> To switch it on, run update 14 in Supabase (SQL Editor), then refresh this page and the % box appears here.</p>`}</div>
       <button class="btn g">Save settings</button></form>
     <div class="card" id="pushadm" style="margin-bottom:22px"><h3>Lock-screen notifications</h3><p class="small mute"><span class="spin"></span></p></div>
     <div class="card" style="margin-bottom:22px"><h3>Links</h3>
@@ -1727,7 +1724,7 @@ function vSettings(v) {
       ${!me || me.role === "owner" ? `<form id="af" class="row" style="margin-top:12px"><input name="email" type="email" placeholder="email@example.com" required style="flex:1;min-width:200px"><button class="btn">Add admin</button></form>` : ""}</div>
     ${me ? `<div class="card" id="seclog"><h3>Security log</h3><p class="small mute"><span class="spin"></span></p></div>` : ""}`;
   document.getElementById("sf").onsubmit = async (e) => { e.preventDefault(); const f = e.target;
-    const keys = ["whatsapp_link", "welcome_message", "instagram", "tiktok", ...(shopReady ? ["shop_discount_percent", "commission_per_piece"] : []), ...(pctReady ? ["commission_percent", "commission_per_piece"] : []), ...(ebReady ? ["whatsapp_channel_link", "early_bird_percent"] : [])];
+    const keys = ["whatsapp_link", "welcome_message", "instagram", "tiktok", ...(shopReady ? ["shop_discount_percent"] : []), ...(pctReady ? ["commission_percent"] : []), ...(ebReady ? ["whatsapp_channel_link", "early_bird_percent"] : [])];
     const cp = f.elements.commission_percent; if (cp && cp.value.trim() !== "" && !(+cp.value >= 0 && +cp.value <= 100)) return toast("Commission % must be between 0 and 100", 1);
     const rows = [...new Set(keys)].map((k) => ({ key: k, value: f.elements[k] ? f.elements[k].value.trim() || null : null }));
     await busy(f.querySelector("button"), async () => ok(await db.from("settings").upsert(rows)), "Settings saved"); refresh(); };

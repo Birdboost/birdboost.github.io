@@ -458,13 +458,13 @@ function flockCard() {
   let r = 0; RANKS.forEach(([min], i) => { if (n >= min) r = i; });
   const next = RANKS[r + 1], prev = RANKS[r][0];
   const pct = next ? Math.round(((n - prev) / (next[0] - prev)) * 100) : 100;
-  const rate = parseFloat(data.settings.commission_per_piece), usd = (x) => new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(x);
+  const usd = (x) => new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(x);
   const cm = data.comm, myPct = cm && cm.percent != null ? Number(cm.percent) : 0;
   const commCards = cm ? [
     ...(myPct > 0 ? [[`${+myPct.toFixed(2)}%`, "your commission on every sale"]] : []),
     ...(myPct > 0 || Number(cm.earned) > 0 ? [[usd(Number(cm.earned)), "commission earned"]] : []),
     ...(Number(cm.paid) > 0 ? [[usd(Number(cm.paid)), "paid to you"], [usd(Number(cm.owed)), "still to come"]] : []),
-  ] : (rate > 0 ? [[usd(n * rate), "commission earned"]] : []);
+  ] : [];
   const cards = [
     ...(data.flock ? [[data.flock.orders, "shop orders with your code"]] : []),
     ...(data.flock && data.flock.early_birds != null ? [[data.flock.early_birds, "Early Birds from your link"]] : []),

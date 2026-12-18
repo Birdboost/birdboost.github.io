@@ -305,7 +305,7 @@ Until step 1 is done, sign-ups still arrive by email (Formspree), without a welc
 - To give one ambassador a different %, open them under **Ambassadors**, type their % in the **Commission** box and press **Save %**. Empty the box to put them back on the default.
 - Changing a % only affects new sales. Sales already recorded keep what they earned.
 - When a % is set, **Total amount** is required when you record a sale, because the commission is worked out from it.
-- The % replaces commission per piece. Per piece is only used when no % is set.
+- The % replaces commission per piece completely. Running the update switches per piece off. Sales recorded with the old per-piece amount are worked out again as a % once you set it.
 - Ambassadors see their %, what they've earned, what's been paid to them and what's still to come, on their portal home page.
 
 ---
