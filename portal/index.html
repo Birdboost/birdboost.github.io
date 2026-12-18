@@ -334,6 +334,9 @@ async function load() {
   // Profile, campaigns, posts and journey (only once update 05 has been run).
   data.world = null;
   try { const w = await db.rpc("amb_world", { p_code: code }); if (w.data && !w.data.error && !w.error) data.world = w.data; } catch (e) {}
+  // Your commission: your %, earned, paid and still to come (only once update 14 has been run).
+  data.comm = null;
+  try { const c = await db.rpc("amb_commission", { p_code: code }); if (c.data && !c.data.error && !c.error) data.comm = c.data; } catch (e) {}
   // Your roles, like Designer (only once update 11 has been run).
   data.roles = [];
   try { const r = await db.rpc("amb_roles", { p_code: code }); if (r.data && !r.data.error && !r.error) data.roles = (r.data.roles || []).filter(Boolean); } catch (e) {}
@@ -455,11 +458,17 @@ function flockCard() {
   let r = 0; RANKS.forEach(([min], i) => { if (n >= min) r = i; });
   const next = RANKS[r + 1], prev = RANKS[r][0];
   const pct = next ? Math.round(((n - prev) / (next[0] - prev)) * 100) : 100;
-  const rate = parseFloat(data.settings.commission_per_piece);
+  const usd = (x) => new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(x);
+  const cm = data.comm, myPct = cm && cm.percent != null ? Number(cm.percent) : 0;
+  const commCards = cm ? [
+    ...(myPct > 0 ? [[`${+myPct.toFixed(2)}%`, "your commission on every sale"]] : []),
+    ...(myPct > 0 || Number(cm.earned) > 0 ? [[usd(Number(cm.earned)), "commission earned"]] : []),
+    ...(Number(cm.paid) > 0 ? [[usd(Number(cm.paid)), "paid to you"], [usd(Number(cm.owed)), "still to come"]] : []),
+  ] : [];
   const cards = [
     ...(data.flock ? [[data.flock.orders, "shop orders with your code"]] : []),
     ...(data.flock && data.flock.early_birds != null ? [[data.flock.early_birds, "Early Birds from your link"]] : []),
-    ...(rate > 0 ? [[new Intl.NumberFormat("en", { style: "currency", currency: "USD" }).format(n * rate), "commission earned"]] : []),
+    ...commCards,
   ];
   return `<div class="flockcard">
     <div class="fc-sky"><canvas id="flockcv" aria-hidden="true"></canvas></div>

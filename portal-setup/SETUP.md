@@ -295,6 +295,21 @@ Until step 1 is done, sign-ups still arrive by email (Formspree), without a welc
 
 ---
 
+## Commission as a % of each sale (update 14)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-14-percent-commission.sql`, and press **Run**. You should see **Percentage commission is ready**. It's safe to run again. Run update 9 first if you haven't.
+
+**Step 2: the %.** In the admin page open **Settings** and fill in **Ambassador commission (% of each sale)**, for example 10, then save.
+
+- Every sale with an ambassador's store code earns them that % of the sale's **Total amount**. Shop orders added with **Add to sales** use the amount the customer paid after their discount.
+- To give one ambassador a different %, open them under **Ambassadors**, type their % in the **Commission** box and press **Save %**. Empty the box to put them back on the default.
+- Changing a % only affects new sales. Sales already recorded keep what they earned.
+- When a % is set, **Total amount** is required when you record a sale, because the commission is worked out from it.
+- The % replaces commission per piece completely. Running the update switches per piece off. Sales recorded with the old per-piece amount are worked out again as a % once you set it.
+- Ambassadors see their %, what they've earned, what's been paid to them and what's still to come, on their portal home page.
+
+---
+
 ## Detailed tasks and campaigns, with progress (update 10)
 
 **Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-10-task-detail.sql`, and press **Run**. You should see **Detailed tasks and campaigns are ready**. It's safe to run again.
