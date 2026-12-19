@@ -67,6 +67,7 @@ nav.bottom button[aria-selected=true]{color:var(--g2)}
 .ibtn{width:40px;padding:0}
 /* nav: top tabs on wide screens, bottom bar on phones */
 nav.bottom button{position:relative}
+@media (max-width:420px){nav.bottom button{font-size:11px;padding:10px 1px 12px;letter-spacing:-.01em;min-width:0}nav.bottom button svg{width:22px;height:22px}}
 nav.bottom .dot{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--warn);color:#1a1405;font-size:11px;font-weight:800;display:grid;place-items:center}
 .toptabs{display:none}
 @media (min-width:981px){
@@ -266,6 +267,7 @@ div.stat{cursor:default}
 }
 </style>
 <link rel="stylesheet" href="cut.css">
+<link rel="stylesheet" href="calendar.css">
 </head>
 <body data-bird="off">
 <div id="app"><div class="login"><span class="spin"></span></div></div>
@@ -276,6 +278,7 @@ div.stat{cursor:default}
 <script src="../assets/catalog.js"></script>
 <script src="../assets/upload.js"></script>
 <script src="viewer3d.js"></script>
+<script src="calendar.js"></script>
 <script src="../assets/bird.js"></script>
 <script src="../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
@@ -395,12 +398,13 @@ const ICONS = {
   store: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.4 6.6L16 3c-.6 1.7-2.2 3-4 3s-3.4-1.3-4-3L3.6 6.6 5.5 10 7 9.3V21h10V9.3l1.5.7z"/></svg>',
   tasks: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>',
   post: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M7.5 14h2M11 14h2M14.5 14h2M7.5 18h2M11 18h2" stroke-width="2.4"/></svg>',
   me: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.4 8.4 0 01-12.6 7.3L3 21l2.2-5.4A8.5 8.5 0 1121 11.5z"/></svg>',
 };
-const TABS = [["home", "Home"], ["tasks", "Tasks"], ["post", "Post"], ["events", "Events"], ["me", "Me"], ["store", "Preview store"], ["chat", "Chat"]];
-// Phones get five buttons at the bottom; Preview store and Chat live under "Me".
-const PHONE_TABS = ["home", "tasks", "post", "events", "me"];
+const TABS = [["home", "Home"], ["tasks", "Tasks"], ["post", "Post"], ["events", "Events"], ["calendar", "Calendar"], ["me", "Me"], ["store", "Preview store"], ["chat", "Chat"]];
+// Phones get six buttons at the bottom; Preview store and Chat live under "Me".
+const PHONE_TABS = ["home", "tasks", "post", "events", "calendar", "me"];
 
 function rankOf(n) { let r = 0; RANKS.forEach(([min], i) => { if (n >= min) r = i; }); return RANKS[r][1]; }
 function render() {
@@ -430,7 +434,7 @@ function render() {
   document.getElementById("refresh").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; b.innerHTML = '<span class="spin"></span>';
     try { await load(); render(); toast("Up to date"); } catch (err) { if (!isCodeErr(err)) { toast(errText(err), 1); b.disabled = false; b.textContent = "↻"; } } };
   app.querySelectorAll("[data-tab]").forEach((b) => b.onclick = (e) => { e.preventDefault(); tab = b.dataset.tab; history.replaceState(null, "", "#" + tab); render(); scrollTo(0, 0); });
-  ({ home: viewHome, tasks: viewTasks, post: viewPost, events: viewEvents, me: viewMe, store: viewStore, chat: viewChat }[tab] || viewHome)(document.getElementById("view"));
+  ({ home: viewHome, tasks: viewTasks, post: viewPost, events: viewEvents, calendar: viewCalendar, me: viewMe, store: viewStore, chat: viewChat }[tab] || viewHome)(document.getElementById("view"));
   app.querySelectorAll("[data-logout]").forEach((b) => b.onclick = () => { if (confirm("Log out? You'll need your access code to log back in.")) logout(); });
   // Store code buttons, wherever they appear.
   const nestLink = new URL("../nest/?code=" + encodeURIComponent(me.store_code), location.href).href;
@@ -790,6 +794,46 @@ function viewEvents(v) {
       act(b, () => rpc("amb_event_apply", { p_event: ev.id, p_message: msg || null }), "Application sent"); };
   });
   v.querySelectorAll("[data-withdraw]").forEach((b) => b.onclick = () => act(b, () => rpc("amb_event_withdraw", { p_event: b.dataset.withdraw }), "Done"));
+}
+
+// ---------- Calendar ----------
+// Everything with a date, on one month: tasks (blue) on the day they're due,
+// events (yellow) on the days they run, campaigns (pink) from start to end.
+// Admins post and change these on the admin page; here they're to look at.
+function calItems() {
+  const out = []; let undated = 0;
+  data.tasks.filter((t) => t.is_open || t.done).forEach((t) => {
+    if (!t.due_date) return undated++;
+    out.push({ kind: "task", id: t.id, title: t.title, start: t.due_date, status: t.done ? "done" : t.started_at ? "Started" : "" });
+  });
+  data.events.forEach((e) => {
+    if (!e.starts_at) return undated++;
+    const time = new Date(e.starts_at).toLocaleTimeString("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+    out.push({ kind: "event", id: e.id, title: e.title, start: BBCal.dayOf(e.starts_at), end: e.ends_at ? BBCal.dayOf(e.ends_at) : null, time, place: e.location,
+      status: { assigned: "On the team", applied: "Applied", suggested: "You're invited", declined: "" }[e.my_status] || "" });
+  });
+  (W().campaigns || []).filter((c) => c.is_active).forEach((c) => {
+    if (!c.starts_on && !c.ends_on) return undated++;
+    out.push({ kind: "campaign", id: c.id, title: c.title, start: c.starts_on || c.ends_on, end: c.ends_on, status: c.my_status === "done" ? "done" : c.my_status ? "You're in it" : "" });
+  });
+  return { items: out, undated };
+}
+function viewCalendar(v) {
+  const { items, undated } = calItems();
+  v.innerHTML = `<h2>Calendar</h2><p class="mute">Tasks, events and campaigns by day. Tap a day to see what's on, then tap a task, event or campaign to open it.</p><div id="cal"></div>`;
+  BBCal.render(v.querySelector("#cal"), { items, undated, onOpen: (kind, id) => kind === "event" ? openEvent(id) : openDetail(kind, id) });
+}
+function openEvent(id) {
+  const e = data.events.find((x) => x.id === id); if (!e) return;
+  const st = STATUS[e.my_status];
+  openDlg(e.title, `<div class="detail">
+    <p class="when" style="margin-top:0"><b>${esc(fmtDate(e.starts_at))}${e.ends_at ? " to " + esc(fmtDate(e.ends_at)) : ""}</b></p>
+    ${st ? `<p>${st[0]} <span class="small mute">${st[1]}</span></p>` : ""}
+    ${e.location ? `<p class="small"><b>Where:</b> ${esc(e.location)}</p>` : ""}
+    ${e.dress_code ? `<p class="small"><b>Wear:</b> ${esc(e.dress_code)}</p>` : ""}
+    ${e.brief ? `<p class="brief">${esc(e.brief)}</p>` : ""}
+    <div class="dact"><button class="btn g sm" data-goev>${!e.my_status && e.is_open ? "Apply on the Events page" : "Open the Events page"}</button></div></div>`);
+  document.querySelector("#dlgBody [data-goev]").onclick = () => { dlg.close(); tab = "events"; history.replaceState(null, "", "#events"); render(); scrollTo(0, 0); };
 }
 
 // ---------- Preview store ----------
