@@ -834,7 +834,7 @@ function manageAmbassador(id) {
   document.getElementById("f").onsubmit = (e) => { e.preventDefault(); const v = readForm(e.target, [...AMB_FIELDS, { k: "store_code" }]); v.store_code = clean(v.store_code);
     upd(e.target.querySelector("button"), v, "Saved"); };
   document.getElementById("del").onclick = async (e) => {
-    if (!confirm(`Delete ${a.full_name} for good? Their task and event history is removed. Their sales stay on record without a name.\n\nTo just block them, press Cancel and use Deactivate instead. Nothing is lost that way.`)) return;
+    if (!confirm(`Delete ${a.full_name} for good? Their task and event history is removed. Their sales stay on record without a name. A deleted account can't be brought back, but you can add them again later (their application gets an “Approve again” button).\n\nTo just block them, press Cancel and use Deactivate instead. Nothing is lost that way.`)) return;
     await busy(e.currentTarget, async () => ok(await db.from("ambassadors").delete().eq("id", id)), "Deleted"); dlg.close(); refresh();
   };
 }
@@ -1154,6 +1154,16 @@ function editProduct(p) {
 
 // ================= APPLICATIONS, CONTENT, CAMPAIGNS (update 05) =================
 const APP_PILL = { new: '<span class="pill warn">New</span>', shortlisted: '<span class="pill blue">Shortlisted</span>', approved: '<span class="pill g">Approved</span>', declined: '<span class="pill">Declined</span>' };
+// The ambassador account made from an application, if it still exists. Matches the saved link first,
+// then the same email or WhatsApp number (for older approvals that were never linked).
+const digits9 = (p) => String(p || "").replace(/\D/g, "").slice(-9);
+function liveAmbFor(app) {
+  const linked = app.ambassador_id && byId(D.ambassadors, app.ambassador_id); if (linked) return linked;
+  const em = String(app.email || "").trim().toLowerCase(), ph = digits9(app.phone);
+  return D.ambassadors.find((m) => (em && String(m.email || "").trim().toLowerCase() === em) || (ph.length >= 7 && digits9(m.phone) === ph)) || null;
+}
+// Approved, but the ambassador account was deleted afterwards: they can be approved again.
+const accountGone = (app) => app.status === "approved" && !liveAmbFor(app);
 let appFilter = "new";
 const ANSWER_LABELS = { why: "Why Birdboost", commitment: "Time they can give", size: "Size", parent_name: "Parent or guardian", parent_phone: "Parent's number", parent_ok: "Parent agrees", description: "About them", source: "Heard about us", ref: "Referred by", spot_picked: "Picked spot" };
 // ---------- Bring in applications that only arrived by email ----------
@@ -1209,22 +1219,28 @@ function importApps() {
     <div id="impprev" class="small" style="margin:10px 0" role="status"></div>
     <button class="btn g" id="impgo" disabled>Add to Applications</button>`);
   const ta = document.getElementById("impt"), prev = document.getElementById("impprev"), go = document.getElementById("impgo");
-  const known = new Set(D.applications.flatMap((a) => [a.email && a.email.toLowerCase(), a.phone && String(a.phone).replace(/\D/g, "").slice(-9)]).filter(Boolean));
+  const known = new Map();
+  D.applications.forEach((a) => { if (a.email) known.set(a.email.trim().toLowerCase(), a); if (digits9(a.phone).length >= 7) known.set(digits9(a.phone), a); });
+  const findApp = (o) => (o.email && known.get(o.email.trim().toLowerCase())) || (digits9(o.whatsapp).length >= 7 && known.get(digits9(o.whatsapp))) || null;
   let list = [];
   const check = () => {
-    list = parseApplications(ta.value).map((o) => ({ ...o, dup: (o.email && known.has(o.email.toLowerCase())) || (o.whatsapp && known.has(String(o.whatsapp).replace(/\D/g, "").slice(-9))) }));
+    list = parseApplications(ta.value).map((o) => { const old = findApp(o);
+      // Someone whose ambassador account was deleted: bring their application back to New instead of skipping it.
+      return { ...o, dup: !!old && !accountGone(old), reopen: old && accountGone(old) ? old.id : null }; });
     const fresh = list.filter((o) => !o.dup);
     prev.innerHTML = !ta.value.trim() ? "" : !list.length ? `<span style="color:var(--bad)">I can't find an application in that text. Make sure you copied the whole email, including the line that starts with “name:”.</span>`
-      : `Found ${list.length}: ${list.map((o) => `<b>${esc(o.name)}</b>${o.dup ? " (already in the list, will be skipped)" : ""}`).join(", ")}`;
+      : `Found ${list.length}: ${list.map((o) => `<b>${esc(o.name)}</b>${o.reopen ? " (their account was deleted, so they go back to New)" : o.dup ? " (already in the list, will be skipped)" : ""}`).join(", ")}`;
     go.disabled = !fresh.length; go.textContent = fresh.length ? `Add ${fresh.length} to Applications` : "Add to Applications";
   };
   ta.oninput = check;
   go.onclick = () => busy(go, async () => {
-    const rows = list.filter((o) => !o.dup).map((o) => { const { name, age, city, whatsapp, email, handles, _date, dup, ...rest } = o;
+    const reopen = [...new Set(list.filter((o) => o.reopen).map((o) => o.reopen))];
+    if (reopen.length) ok(await db.from("applications").update({ status: "new", ambassador_id: null }).in("id", reopen));
+    const rows = list.filter((o) => !o.dup && !o.reopen).map((o) => { const { name, age, city, whatsapp, email, handles, _date, dup, reopen, ...rest } = o;
       const when = _date && !isNaN(Date.parse(_date)) ? new Date(_date).toISOString() : new Date().toISOString();
       return { full_name: name.slice(0, 120), age: age || null, city: city || null, phone: whatsapp || null, email: email || null, handles: handles || null,
         answers: rest, source: "Added from email", status: "new", created_at: when }; });
-    ok(await db.from("applications").insert(rows));
+    if (rows.length) ok(await db.from("applications").insert(rows));
     dlg.close(); appFilter = "new"; await refresh();
   }, "Added to Applications").catch(() => {});
   ta.focus();
@@ -1237,12 +1253,13 @@ function vApps(v) {
     <p class="mute">Everyone who applies on the website lands here (you still get the email too). Approving opens “Add ambassador” with their details filled in.</p>
     <div class="row" role="group" aria-label="Show" style="margin:12px 0">${[["new", "New"], ["shortlisted", "Shortlisted"], ["approved", "Approved"], ["declined", "Declined"], ["all", "All"]].map(([k, l]) => `<button class="chip" data-af="${k}" aria-pressed="${appFilter === k}">${l}${k !== "all" && c(k) ? ` (${c(k)})` : ""}</button>`).join("")}</div>
     ${list.length ? `<div class="cards two">${list.map((a) => { const ans = a.answers || {};
-      return `<article class="card"><div class="row" style="justify-content:space-between"><h3>${esc(a.full_name)}</h3>${APP_PILL[a.status] || ""}</div>
+      return `<article class="card"><div class="row" style="justify-content:space-between"><h3>${esc(a.full_name)}</h3>${accountGone(a) ? '<span class="pill bad">Account deleted</span>' : APP_PILL[a.status] || ""}</div>
+      ${accountGone(a) ? `<p class="small mute">You approved them, but their ambassador account was deleted later. Press “Approve again” to give them a new account.</p>` : ""}
       <p class="small">${[a.age && `Age ${esc(a.age)}`, a.city && esc(a.city), fmt(a.created_at, false)].filter(Boolean).join(" · ")}</p>
       ${a.phone || a.email ? `<p class="small">${a.phone ? `<a href="https://wa.me/${esc(String(a.phone).replace(/\D/g, "").replace(/^0/, "263"))}" target="_blank" rel="noopener">${esc(a.phone)}</a>` : ""}${a.phone && a.email ? " · " : ""}${a.email ? `<a href="mailto:${esc(a.email)}">${esc(a.email)}</a>` : ""}</p>` : ""}
       ${a.handles ? `<p class="small"><b>Socials:</b> ${esc(a.handles)}</p>` : ""}
       ${Object.keys(ANSWER_LABELS).filter((k) => ans[k]).map((k) => `<p class="small"><b>${ANSWER_LABELS[k]}:</b> ${esc(ans[k])}</p>`).join("")}
-      <div class="row">${a.status !== "approved" ? `<button class="btn g sm" data-approve="${a.id}">Approve</button>` : a.ambassador_id ? `<button class="btn sm" data-openamb="${a.ambassador_id}">Open ambassador</button>` : ""}
+      <div class="row">${a.status !== "approved" ? `<button class="btn g sm" data-approve="${a.id}">Approve</button>` : liveAmbFor(a) ? `<button class="btn sm" data-openamb="${liveAmbFor(a).id}">Open ambassador</button>` : `<button class="btn g sm" data-approve="${a.id}">Approve again</button>`}
       ${a.status === "new" ? `<button class="btn sm" data-ast="shortlisted" data-id="${a.id}">Shortlist</button>` : ""}
       ${a.status !== "declined" && a.status !== "approved" ? `<button class="btn sm" data-ast="declined" data-id="${a.id}">Decline</button>` : ""}
       ${a.status === "declined" ? `<button class="btn sm" data-ast="new" data-id="${a.id}">Move back to new</button>` : ""}</div></article>`; }).join("")}</div>`
