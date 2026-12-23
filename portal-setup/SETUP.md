@@ -210,7 +210,7 @@ Real photos of people wearing Birdboost go in `assets/img/campaign/` and are lis
 
 ## Lock-screen notifications (update 6)
 
-Ambassadors can get Birdboost notifications on their phone, even when it's locked, like a WhatsApp message. Admins don't get them.
+Ambassadors can get Birdboost notifications on their phone, even when it's locked, like a WhatsApp message. Admins have their own (see update 16 below).
 
 **What they're told about**
 
@@ -252,6 +252,20 @@ You don't need to paste any keys or passwords anywhere.
 * **It says Verify JWT is still on:** redo step 2, point 5.
 * **One ambassador gets nothing:** on iPhone, check they opened the Flock from the home screen icon (not Safari) when they switched it on, and that **Settings, Notifications, The Flock** is allowed. On Android, check Chrome is allowed to show notifications. Then ask them to tap **Turn off** and **Turn on notifications** again, and send a test.
 * **Nobody gets anything any more:** in Settings, open **Problems?** and press **Make new keys**. Every ambassador then needs to tap **Turn on notifications** again.
+
+## Notifications for admins (update 16)
+
+Admins can get a notification on their own phone for every new shop order, and for new messages in chat groups they belong to or sent to them privately. It says who wrote, never what they said, because the chat is encrypted.
+
+**The database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-16-admin-notifications.sql`, and press **Run**. You should see **Admin notifications are ready**. It's safe to run again. Run updates 6 and 15 first. The notify function doesn't change. If you ever run update 6 or 15 again, run update 16 again after it.
+
+**On each phone.**
+
+* **Android:** open the admin page in Chrome, log in, and on **Overview** tap **Turn on**, then **Allow**.
+* **iPhone (iOS 16.4 or newer):** open the admin page in Safari, tap **Share**, **Add to Home Screen**, **Add**. Open **BB Admin** from the home screen, log in, then tap **Turn on** and **Allow**.
+* To test it, open **Settings** and press **Send me a test** under **Notifications for you**.
+
+Orders arrive within seconds. Chat messages wait while you have the admin page open in front of you, and come within about 2 minutes of you leaving it. Logging out turns notifications off on that phone. A login that simply runs out doesn't. Someone removed as an admin stops getting them straight away.
 
 ## Forgotten admin password
 

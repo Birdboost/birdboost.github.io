@@ -10,6 +10,12 @@
 if (window.top !== window.self) { document.documentElement.style.display = "none"; try { window.top.location = window.self.location.href; } catch (e) {} }</script>
 <title>Flock admin · Birdboost</title>
 <link rel="icon" href="../logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BB Admin">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,75..100,400..800;1,75..100,400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:ital,wdth,wght@0,75..100,400..800;1,75..100,400..700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet"></noscript>
 <link rel="stylesheet" href="../style.css">
@@ -31,6 +37,11 @@ td .btn{margin:2px 0}
 .who{display:flex;flex-direction:column;gap:6px;margin-top:10px}
 .who div{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:6px;font-size:14px}
 .mini3d{width:100%;max-width:260px}
+.pushlist,.steps{margin:0 0 14px;padding-left:20px;display:grid;gap:6px}
+.pushlist li::marker{color:var(--g)}
+.pushhint{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border:1px solid var(--g);padding:14px 16px;margin:0 0 18px;background:#0f170e}
+.pushhint[hidden]{display:none}
+.pushhint b{display:block}
 .check{display:flex;gap:8px;align-items:center;font-weight:600}
 .check input{width:auto}
 .brief{white-space:pre-wrap}
@@ -258,7 +269,7 @@ function labelTables(root) {
     tb.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i] && !td.classList.contains("lead") && !td.classList.contains("acts")) td.dataset.label = heads[i]; }));
   });
 }
-const ERR = { group_name: "Give the group a name of 2 to 60 letters.", bad_image: "That picture couldn't be used. Try another one.", owner_with_two_step_required: "Only an owner, logged in with two-step login, can do this.", set_up_two_step_first: "Set up two-step login for yourself first.", cannot_change_own_role: "You can't change your own level. Ask another owner.", cannot_remove_self: "You can't remove yourself. Ask another owner.", last_owner: "There must always be at least one owner.", bad_email: "That email doesn't look right.", "row-level security": "You don't have permission to do that. Only an owner (with two-step login) can change admins.", store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
+const ERR = { too_many_devices: "Notifications are on for 10 of your devices already. Turn them off on an old one first.", bad_subscription: "This browser's notifications aren't supported. Try Chrome on Android, or Safari on iPhone.", group_name: "Give the group a name of 2 to 60 letters.", bad_image: "That picture couldn't be used. Try another one.", owner_with_two_step_required: "Only an owner, logged in with two-step login, can do this.", set_up_two_step_first: "Set up two-step login for yourself first.", cannot_change_own_role: "You can't change your own level. Ask another owner.", cannot_remove_self: "You can't remove yourself. Ask another owner.", last_owner: "There must always be at least one owner.", bad_email: "That email doesn't look right.", "row-level security": "You don't have permission to do that. Only an owner (with two-step login) can change admins.", store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
 const errText = (e) => { const m = (e && e.message) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return m; };
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 let dlgReturn = null;
@@ -461,7 +472,7 @@ async function start() {
   }
   if (recovering.on) return showNewPassword();
   BBChat.init({ db, team: true, code: () => null, email: () => user && user.email, toast, onUnread: chatBadge });
-  try { await refresh(); if (chatReady) BBChat.resume(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
+  try { await refresh(); if (chatReady) BBChat.resume(); syncMyPush(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
 }
 
 
@@ -600,7 +611,7 @@ function render() {
   menu.onclick = () => openMenu(true); document.getElementById("more").onclick = () => openMenu(true);
   document.getElementById("scrim").onclick = () => openMenu(false);
   side.onkeydown = (e) => { if (e.key === "Escape") { openMenu(false); menu.focus(); } };
-  document.getElementById("out").onclick = async () => { try { if (me) await db.rpc("admin_log_event", { p_action: "logout" }); } catch (e) {} BBChat.unmount(); await BBChat.signOut(); await db.auth.signOut(); showLogin(); };
+  document.getElementById("out").onclick = async () => { try { if (me) await db.rpc("admin_log_event", { p_action: "logout" }); } catch (e) {} BBChat.unmount(); await forgetMyPush(); await BBChat.signOut(); await db.auth.signOut(); showLogin(); };
   document.getElementById("rf").onclick = (e) => busy(e.currentTarget, refresh, "Up to date");
   app.querySelectorAll("[data-tab]").forEach((a) => a.onclick = (e) => { e.preventDefault(); document.body.classList.remove("navopen"); go(a.dataset.tab); });
   const v = document.getElementById("view");
@@ -634,6 +645,7 @@ function vOverview(v) {
   const stat = (to, n, label) => `<button class="stat" data-go="${to}"><b>${n}</b><span>${label}</span></button>`;
   const quick = [["add-amb", "Add an ambassador", "ambassadors"], ["add-task", "Post a task", "tasks"], ["add-event", "Post an event", "events"], ["add-piece", "Add a product", "merch"], ...(worldReady ? [["add-content", "Add content", "content"]] : [])];
   v.innerHTML = `<div class="hello"><p class="mute">${hi}</p><h2>Here's the Flock today</h2></div>
+    <div class="pushhint" id="pushhint" hidden></div>
     <div class="panel"><div class="ph"><h3>Needs you</h3>${items.length ? `<span class="pill warn">${items.length}</span>` : ""}</div>
       ${items.length ? `<div class="todo">${items.map(([to, n, l]) => `<button data-go="${to}"><b>${n}</b><span>${esc(l)}</span><i aria-hidden="true">→</i></button>`).join("")}</div>`
         : `<p class="allgood">✓ Nothing waiting on you right now.</p>`}</div>
@@ -651,6 +663,7 @@ function vOverview(v) {
         ${openTasks.length ? `<ul class="list">${openTasks.slice(0, 4).map((t) => `<li><div><b>${esc(t.title)}</b><span class="small mute">${t.due_date ? "Due " + fmt(t.due_date, false) : "No due date"}</span></div><span class="small">${D.task_done.filter((d) => d.task_id === t.id).length} done</span></li>`).join("")}</ul>` : `<p class="mute small">No open tasks.</p>`}</div>`}
     </div>`;
   v.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => { const [t, f] = b.dataset.go.split(":"); if (f) ambFilter = f; go(t); });
+  fillPushHint();
   const q = (id, fn) => { const b = document.getElementById(id); if (b) b.onclick = fn; };
   q("add-amb", () => { go("ambassadors"); addAmbassador(); });
   q("add-task", () => { go("tasks"); document.getElementById("add")?.click(); });
@@ -1796,7 +1809,117 @@ function wireSaleForm() {
 }
 
 // ================= SETTINGS =================
-// ---------- Lock-screen notifications (update 6) ----------
+// ---------- Notifications for you, the admin, on this phone (update 16) ----------
+// New shop orders and chat messages. On iPhone this only works once the admin page
+// has been added to the home screen (Apple's rule), so we explain that first.
+const PUSH = {
+  ios: /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
+  installed: matchMedia("(display-mode: standalone)").matches || navigator.standalone === true,
+  can: "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
+};
+PUSH.phone = PUSH.ios || /Android/.test(navigator.userAgent);
+const HERE = PUSH.phone ? "this phone" : "this computer";
+const pushStore = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const pushKey = () => D.settings.vapid_public_key || "";
+const keyBytes = (s) => { s = s.replace(/-/g, "+").replace(/_/g, "/"); while (s.length % 4) s += "="; return Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); };
+const sameKey = (sub, k) => { try { const a = new Uint8Array(sub.options.applicationServerKey), b = keyBytes(k); return a.length === b.length && a.every((x, i) => x === b[i]); } catch (e) { return true; } };
+// Waits for the admin page's own worker (not the ambassador portal's, which also covers this address).
+const swReady = !PUSH.can ? Promise.resolve(null) : navigator.serviceWorker.register("sw.js").then((reg) => reg.active ? reg : new Promise((done) => {
+  const w = reg.installing || reg.waiting; if (!w) return done(reg);
+  w.addEventListener("statechange", () => { if (w.state === "activated") done(reg); else if (w.state === "redundant") done(null); }); })).catch(() => null);
+
+async function myPushState() {
+  if (!pushKey()) return "not-ready";
+  if (!PUSH.can) return PUSH.ios && !PUSH.installed ? "need-install" : "unsupported";
+  if (Notification.permission === "denied") return "blocked";
+  const reg = await swReady; if (!reg) return "unsupported";
+  const sub = await reg.pushManager.getSubscription();
+  return sub && Notification.permission === "granted" && pushStore.get("bb_admin_push") === "on" ? "on" : "off";
+}
+async function subscribeMe() {
+  const reg = await swReady; if (!reg) throw new Error("bad_subscription");
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub, pushKey())) { await sub.unsubscribe(); sub = null; }
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(pushKey()) });
+  const j = sub.toJSON();
+  ok(await db.rpc("admin_push_subscribe", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_device: PUSH.ios ? "iPhone" : PUSH.phone ? "Android" : "Computer" }));
+  pushStore.set("bb_admin_push", "on");
+}
+async function myPushOn(btn) {
+  // Ask first, straight from the tap: iPhones only show the question then.
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") toast(perm === "denied" ? "Notifications are blocked. Settings shows how to allow them." : "Notifications stay off for now.", perm === "denied");
+  else await busy(btn, subscribeMe, `Notifications are on for ${HERE}`).catch(() => {});
+  fillMyPush(); fillPushHint();
+}
+async function forgetMyPush() {
+  if (pushStore.get("bb_admin_push") !== "on") return;
+  pushStore.set("bb_admin_push", null);
+  try { const reg = await swReady, sub = reg && await reg.pushManager.getSubscription();
+    if (sub) { await db.rpc("admin_push_unsubscribe", { p_endpoint: sub.endpoint }).then(() => {}, () => {}); await sub.unsubscribe(); } } catch (e) {}
+}
+// Quietly keeps this phone signed up each time the admin page opens.
+async function syncMyPush() {
+  if (!pushKey() || !PUSH.can || Notification.permission !== "granted" || pushStore.get("bb_admin_push") !== "on") return;
+  try { await subscribeMe(); } catch (e) {}
+}
+const MY_PUSH_WHAT = `<ul class="pushlist"><li>A new shop order</li><li>A new message in a chat group you're in, or a private message to you (who wrote, never what they said)</li></ul>`;
+async function fillMyPush() {
+  const box = document.getElementById("mypush"); if (!box) return;
+  const st = await myPushState(); if (!box.isConnected) return;
+  const h = "<h3>Notifications for you</h3>";
+  box.innerHTML = {
+    "not-ready": "",
+    on: `${h}<p class="small"><b style="color:var(--g2)">On for ${HERE}.</b> You'll be told, even when it's locked, about:</p>${MY_PUSH_WHAT}
+      <div class="row"><button class="btn g sm" id="mytest">Send me a test</button><button class="btn sm" id="myoff">Turn off</button></div>
+      <p class="small" id="myres" role="status" style="min-height:1.2em;margin-top:8px"></p>
+      <p class="small mute">Pressing Log out also turns them off here. If your login simply runs out, they keep coming.</p>`,
+    off: `${h}<p class="small">Get told on ${HERE}, even when it's locked, about:</p>${MY_PUSH_WHAT}<button class="btn g" id="myon">Turn on notifications</button>`,
+    "need-install": `${h}<p class="small">On iPhone, notifications work once this admin page is on your home screen:</p>
+      <ol class="steps small"><li>Open this page in <b>Safari</b>.</li><li>Tap the <b>Share</b> button (the square with an arrow).</li><li>Scroll down, tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>Open <b>BB Admin</b> from your home screen and log in.</li><li>On the Overview page, tap <b>Turn on</b>, then <b>Allow</b>.</li></ol>
+      <p class="small mute">This needs iOS 16.4 or newer.</p>`,
+    unsupported: `${h}<p class="small mute">This browser can't show notifications. On Android, open this page in <b>Chrome</b>. On iPhone, use <b>Safari</b> and add it to your home screen.</p>`,
+    blocked: `${h}<p class="small">Notifications are blocked on ${HERE}. To allow them:</p><ul class="steps small">${PUSH.ios
+      ? "<li>Open <b>Settings</b>, then <b>Notifications</b>, then <b>BB Admin</b>, and switch on <b>Allow Notifications</b>.</li>"
+      : "<li>Tap the icon to the left of the web address, then <b>Permissions</b> (or <b>Site settings</b>), then <b>Notifications</b>, and choose <b>Allow</b>.</li>"}</ul><button class="btn sm" id="myagain">I've allowed them</button>`,
+  }[st];
+  box.hidden = !box.innerHTML;
+  const on = (id, fn) => { const b = box.querySelector(id); if (b) b.onclick = () => fn(b); };
+  on("#myon", myPushOn);
+  on("#myagain", (b) => Notification.permission === "granted" ? myPushOn(b) : toast("Still blocked. Follow the steps above.", 1));
+  on("#myoff", (b) => busy(b, forgetMyPush, `Notifications are off for ${HERE}`).then(fillMyPush, () => {}));
+  on("#mytest", (b) => busy(b, async () => {
+    await subscribeMe();
+    const r = await callNotify({ type: "test" }), res = box.querySelector("#myres"); if (!res) return;
+    res.textContent = r.problem ? PUSH_PROBLEM[r.problem] + (r.detail ? `: ${r.detail}` : "")
+      : r.sent ? `Sent to ${r.sent === 1 ? "your phone or computer" : `your ${r.sent} devices`}. It should appear within a few seconds.`
+      : "Couldn't deliver it. Press Turn off, turn notifications on again, then try once more.";
+  }).catch(() => {}));
+}
+// A small nudge on Overview until notifications are on (or you say not now).
+async function fillPushHint() {
+  const el = document.getElementById("pushhint"); if (!el) return;
+  const st = await myPushState(); if (!el.isConnected) return;
+  el.hidden = pushStore.get("bb_admin_push_hint") === "no" || (st !== "off" && st !== "need-install"); if (el.hidden) return;
+  el.innerHTML = `<div><b>Never miss an order or a message</b><span class="small mute">Get shop orders and chat messages on your lock screen.</span></div>
+    <div class="row"><button class="btn sm g" id="hinton">${st === "off" ? "Turn on" : "Show me how"}</button><button class="btn sm" id="hintno">Not now</button></div>`;
+  el.querySelector("#hinton").onclick = (e) => st === "off" ? myPushOn(e.currentTarget) : go("settings");
+  el.querySelector("#hintno").onclick = () => { pushStore.set("bb_admin_push_hint", "no"); el.hidden = true; };
+}
+// Tapping a notification while the admin page is open: go to the right page, with fresh data.
+if (PUSH.can) navigator.serviceWorker.addEventListener("message", async (e) => {
+  if (!e.data) return;
+  if (e.data.type === "bb-resubscribe" && user) return syncMyPush();
+  if (e.data.type === "bb-open") {
+    const h = new URL(e.data.url).hash.slice(1); if (!h) return;
+    tab = h; history.replaceState(null, "", "#" + h);
+    if (!document.getElementById("view")) return;   // still logging in: the right page opens after that
+    if (dlg.open) dlg.close();
+    try { await loadAll(); } catch (err) {} if (document.getElementById("view")) { render(); scrollTo(0, 0); }
+  }
+});
+
+// ---------- Lock-screen notifications for ambassadors (update 6) ----------
 const NOTIFY_URL = () => CFG.SUPABASE_URL.replace(/\/+$/, "") + "/functions/v1/notify";
 const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 // The check is sent without your login on purpose: the database's own calls
@@ -1833,10 +1956,10 @@ async function fillPushAdmin() {
   const box = document.getElementById("pushadm"); if (!box) return;
   const st = await db.rpc("admin_push_status");
   if (!box.isConnected) return;
-  if (st.error) { box.innerHTML = `<h3>Lock-screen notifications</h3><p class="small mute">Not set up yet. Run <b>update 6</b> from the setup guide (portal-setup/update-06-notifications.sql), then come back here.</p>`; return; }
+  if (st.error) { box.innerHTML = `<h3>Notifications for ambassadors</h3><p class="small mute">Not set up yet. Run <b>update 6</b> from the setup guide (portal-setup/update-06-notifications.sql), then come back here.</p>`; return; }
   const s = st.data;
   if (!s.ready) {
-    box.innerHTML = `<h3>Lock-screen notifications</h3><p class="small">Ambassadors can get notifications on their phones for new tasks, events and merch, invitations, campaigns, and reminders before due dates and events.</p>
+    box.innerHTML = `<h3>Notifications for ambassadors</h3><p class="small">Ambassadors can get notifications on their phones for new tasks, events and merch, invitations, campaigns, and reminders before due dates and events.</p>
       <p class="small mute">Do this after creating the notify function in Supabase (the setup guide explains how). It makes the private key that proves notifications come from Birdboost, and keeps it where only the server can read it.</p>
       <button class="btn g" id="pushsetup">Switch on notifications</button>`;
     box.querySelector("#pushsetup").onclick = (e) => pushSetup(e.currentTarget);
@@ -1844,14 +1967,14 @@ async function fillPushAdmin() {
   }
   const subs = ok(await db.from("push_subscriptions").select("ambassador_id,device,created_at"));
   const people = [...new Set(subs.map((x) => x.ambassador_id))].map((id) => byId(D.ambassadors, id)).filter(Boolean).sort((a, b) => a.full_name.localeCompare(b.full_name));
-  box.innerHTML = `<h3>Lock-screen notifications</h3>
+  box.innerHTML = `<h3>Notifications for ambassadors</h3>
     <p class="small"><b style="color:var(--g2)">On.</b> ${s.ambassadors ? `${s.ambassadors} ambassador${s.ambassadors === 1 ? " has" : "s have"} them on (${s.devices} phone${s.devices === 1 ? "" : "s"}).` : "No ambassador has switched them on yet. Each one taps “Turn on notifications” under Me in their portal."}
       ${s.sent_7d ? ` ${s.sent_7d} sent in the last 7 days.` : ""}</p>
     <p class="small mute">They go out by themselves: new tasks, events and merch, invitations, campaigns, the day before a task is due, and the day before an event. Reminders only go out between 07:00 and 21:00.</p>
     <div class="row" style="margin-top:10px"><select id="pushwho" aria-label="Ambassador to test"${people.length ? "" : " disabled"}>${people.length ? people.map((a) => `<option value="${esc(a.id)}">${esc(a.full_name)}</option>`).join("") : "<option>Nobody has them on yet</option>"}</select>
       <button class="btn sm" id="pushtest"${people.length ? "" : " disabled"}>Send a test</button><button class="btn sm" id="pushcheck">Check the setup</button></div>
     <p class="small" id="pushres" role="status" style="min-height:1.2em;margin-top:8px"></p>
-    <details style="margin-top:6px"><summary class="small mute">Problems?</summary><p class="small mute">If notifications stopped completely, you can make new keys. Every ambassador then needs to tap “Turn on notifications” again.</p><button class="btn sm bad" id="pushreset">Make new keys</button></details>`;
+    <details style="margin-top:6px"><summary class="small mute">Problems?</summary><p class="small mute">If notifications stopped completely, you can make new keys. Every ambassador then needs to tap “Turn on notifications” again, and other admins need to open this page once on each phone.</p><button class="btn sm bad" id="pushreset">Make new keys</button></details>`;
   const res = box.querySelector("#pushres");
   box.querySelector("#pushcheck").onclick = (e) => busy(e.currentTarget, async () => { const r = await callNotify({ type: "sweep" });
     res.textContent = r.problem ? (PUSH_PROBLEM[r.problem] + (r.detail ? `: ${r.detail}` : "")) : "Everything is connected." + (r.sent ? ` It just sent ${r.sent} waiting notification${r.sent === 1 ? "" : "s"}.` : ""); }).catch(() => {});
@@ -1872,12 +1995,13 @@ async function pushSetup(btn) {
     const priv = await crypto.subtle.exportKey("jwk", kp.privateKey);
     ok(await db.rpc("admin_push_setup", { p_public: pub, p_private: priv }));
   }, "Notifications are switched on").catch(() => {});
-  await refresh();
+  await refresh(); await syncMyPush(); fillMyPush();
 }
 
 function vSettings(v) {
   const S = D.settings;
   v.innerHTML = `<h2>Settings</h2>
+    <div class="card" id="mypush" style="margin-bottom:22px" hidden></div>
     <form id="sf" class="card" style="margin-bottom:22px"><div class="grid2">
       <label style="grid-column:1/-1">WhatsApp group invite link<input name="whatsapp_link" type="url" value="${esc(S.whatsapp_link || "")}" placeholder="https://chat.whatsapp.com/..."><span class="hint">In WhatsApp: open the group, tap its name, then “Invite via link”, then “Copy link”.</span></label>
       <label style="grid-column:1/-1">Welcome message on the ambassador home page<textarea name="welcome_message">${esc(S.welcome_message || "")}</textarea></label>
@@ -1890,7 +2014,7 @@ function vSettings(v) {
       ${pctReady ? `<label>Ambassador commission (% of each sale)<input name="commission_percent" type="number" min="0" max="100" step="0.5" value="${esc(S.commission_percent || "")}" placeholder="e.g. 10"><span class="hint">Ambassadors earn this % of the amount of every sale made with their store code. To give someone a different %, open them under Ambassadors. Sales already recorded keep what they earned.</span></label>`
         : `<p class="small" style="grid-column:1/-1;color:var(--warn)"><b>Ambassador commission is now a % of each sale.</b> To switch it on, run update 14 in Supabase (SQL Editor), then refresh this page and the % box appears here.</p>`}</div>
       <button class="btn g">Save settings</button></form>
-    <div class="card" id="pushadm" style="margin-bottom:22px"><h3>Lock-screen notifications</h3><p class="small mute"><span class="spin"></span></p></div>
+    <div class="card" id="pushadm" style="margin-bottom:22px"><h3>Notifications for ambassadors</h3><p class="small mute"><span class="spin"></span></p></div>
     <div class="card" style="margin-bottom:22px"><h3>Links</h3>
       <p class="small">Ambassador portal: <a href="${PORTAL_URL}" target="_blank" rel="noopener">${PORTAL_URL}</a></p>
       <p class="small">This admin page: <a href="${location.href.split("#")[0]}">${location.href.split("#")[0]}</a></p></div>
@@ -1928,7 +2052,7 @@ function vSettings(v) {
   const secf = document.getElementById("secf"); if (secf) secf.onsubmit = async (e) => { e.preventDefault();
     await busy(secf.querySelector("button"), async () => ok(await db.rpc("admin_security_set", { p_mfa_required: secf.req.checked, p_session_hours: parseInt(secf.hrs.value, 10) || 12 })), "Security switches saved"); start(); };
   if (me) fillSecurityLog();
-  fillPushAdmin();
+  fillPushAdmin(); fillMyPush();
 }
 
 
