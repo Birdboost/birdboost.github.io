@@ -668,7 +668,7 @@
     // o: { db, code(), team, email(), toast(msg, bad), onUnread(n), codeError(err), foot }
     init(o) {
       O = o;
-      setInterval(() => { if (S.sess && S.me && !document.hidden) (S.live || !S.cur ? sync() : catchUp()).catch(() => {}); }, 25000);
+      setInterval(() => { if (S.sess && S.me && !document.hidden) catchUp(); }, 20000);   // in case a live signal went missing
       setInterval(() => { if (S.sess && S.me && !S.live && !document.hidden && S.cur) openNew().catch(() => {}); }, 6000);
       document.addEventListener("visibilitychange", () => { if (!document.hidden) catchUp(); }); addEventListener("online", () => { retry = 0; catchUp(); });
       const vv = window.visualViewport, fit = () => { document.documentElement.style.setProperty("--vvh", (vv ? vv.height : innerHeight) + "px"); document.documentElement.style.setProperty("--vvt", (vv ? vv.offsetTop : 0) + "px"); };
