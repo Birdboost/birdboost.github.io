@@ -253,6 +253,14 @@ You don't need to paste any keys or passwords anywhere.
 * **One ambassador gets nothing:** on iPhone, check they opened the Flock from the home screen icon (not Safari) when they switched it on, and that **Settings, Notifications, The Flock** is allowed. On Android, check Chrome is allowed to show notifications. Then ask them to tap **Turn off** and **Turn on notifications** again, and send a test.
 * **Nobody gets anything any more:** in Settings, open **Problems?** and press **Make new keys**. Every ambassador then needs to tap **Turn on notifications** again.
 
+## Forgotten admin password
+
+The admin login page has a **Forgot password?** button. It emails a link that opens the admin page and asks for a new password. If two-step login is on, the 6-digit code from your phone is needed too.
+
+**One-time setting:** in Supabase, open **Authentication**, then **URL Configuration**. Set **Site URL** to `https://birdboostinc.com/portal/admin/` and press **Save changes**. Without this the link in the email opens a page that doesn't exist.
+
+Supabase's built-in email only sends to people who are members of the Supabase organisation, and only a few emails an hour. To let every admin reset their own password, add your own email sender under **Authentication**, **Emails**, **SMTP Settings**.
+
 ## Good to know
 
 - **Free plan limits.** Supabase's free plan is plenty for this. If nobody uses the portal for 7 days, Supabase pauses the project. If that happens, log in to supabase.com and press **Restore project**. Nothing is lost.

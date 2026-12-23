@@ -213,7 +213,14 @@ const CFG = window.BB_CONFIG || {};
 const app = document.getElementById("app"), dlg = document.getElementById("dlg");
 const TZ = "Africa/Harare";
 const PORTAL_URL = new URL("../", location.href).href;
-let db, user, me = null, tab = location.hash.slice(1) || "overview", ebReady = false;
+// A password reset email brings people back here with "#access_token=...&type=recovery" (or "#error=..." if the link is too old).
+const LINK = new URLSearchParams(location.hash.slice(1)), fromLink = LINK.has("access_token") || LINK.has("error");
+let db, user, me = null, tab = (!fromLink && location.hash.slice(1)) || "overview", ebReady = false;
+let badLink = LINK.has("error");
+// Remembered for this browser tab, so refreshing the page doesn't skip choosing the new password.
+const recovering = { get on() { try { return sessionStorage.getItem("bb_recover") === "1"; } catch (e) { return this.mem; } },
+  set on(v) { this.mem = v; try { v ? sessionStorage.setItem("bb_recover", "1") : sessionStorage.removeItem("bb_recover"); } catch (e) {} }, mem: false };
+if (LINK.get("type") === "recovery" && LINK.has("access_token")) recovering.on = true;
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboostinc.com/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
@@ -352,18 +359,90 @@ function showLogin(msg = "") {
       <label>Password<input name="pw" type="password" autocomplete="current-password" required></label>
       <p id="lerr" role="alert" style="color:var(--bad);min-height:1.2em">${esc(msg)}</p>
       <button class="btn g" style="width:100%">Log in</button>
+      <button class="btn" type="button" id="forgot" style="width:100%;margin-top:8px">Forgot password?</button>
     </form></div></main>`;
+  document.getElementById("forgot").onclick = () => showForgot(document.getElementById("lf").email.value.trim());
   document.getElementById("lf").onsubmit = async (e) => {
     e.preventDefault(); const f = e.target, b = f.querySelector("button");
     b.disabled = true;
     const { error } = await db.auth.signInWithPassword({ email: f.email.value.trim(), password: f.pw.value });
     if (error) { document.getElementById("lerr").textContent = /invalid/i.test(error.message) ? "Wrong email or password." : error.message; b.disabled = false; return; }
+    recovering.on = false;
+    start();
+  };
+}
+
+// ---------- forgot password ----------
+// Step 1: ask for the email and send a reset link.
+function showForgot(email = "", msg = "") {
+  app.innerHTML = `<main class="login"><div class="box">
+    <a class="brand" href="${PORTAL_URL}"><span class="logo"></span>BIRDBOOST</a>
+    <h1 style="margin:20px 0 6px">Forgot <span style="color:var(--g)">password</span></h1>
+    <p class="mute">Type your admin email and we'll send you a link to choose a new password.</p>
+    <form id="ff" class="card" style="margin-top:16px">
+      <label>Email<input name="email" type="email" autocomplete="username" value="${esc(email)}" required></label>
+      <p id="ferr" role="alert" style="color:var(--bad);min-height:1.2em">${esc(msg)}</p>
+      <button class="btn g" style="width:100%">Send me the link</button>
+      <button class="btn" type="button" id="fback" style="width:100%;margin-top:8px">Back to login</button>
+    </form></div></main>`;
+  document.getElementById("fback").onclick = () => showLogin();
+  document.getElementById("ff").onsubmit = async (e) => {
+    e.preventDefault(); const f = e.target, b = f.querySelector("button"), to = f.email.value.trim();
+    b.disabled = true; document.getElementById("ferr").textContent = "";
+    const { error } = await db.auth.resetPasswordForEmail(to, { redirectTo: location.origin + location.pathname });
+    if (error) {
+      document.getElementById("ferr").textContent =
+        error.code === "email_address_not_authorized" ? "Reset emails can't be sent to this address yet. Ask the Birdboost owner to set a new password for you."
+        : error.status === 429 ? "Too many reset emails were asked for. Wait an hour, then try again."
+        : error.message;
+      b.disabled = false; return;
+    }
+    // Same message whether or not the email has a login, so strangers can't find out who the admins are.
+    f.innerHTML = `<h3>Check your email</h3><p>If <b>${esc(to)}</b> has an admin login, a link is on its way. Open the newest email and tap the link to choose a new password.</p>
+      <p class="small mute">Nothing after 5 minutes? Look in Spam or Promotions. The link works once and stops working after a while.</p>
+      <button class="btn" type="button" id="fback2" style="width:100%">Back to login</button>`;
+    document.getElementById("fback2").onclick = () => showLogin();
+  };
+}
+// Step 2: they came back from the email (and passed two-step login, if it's on). Choose the new password.
+function showNewPassword() {
+  app.innerHTML = `<main class="login"><div class="box">
+    <a class="brand" href="${PORTAL_URL}"><span class="logo"></span>BIRDBOOST</a>
+    <h1 style="margin:20px 0 6px">New <span style="color:var(--g)">password</span></h1>
+    <p class="mute">For ${esc(user.email)}. Use at least 12 characters, with letters and numbers.</p>
+    <form id="nf" class="card" style="margin-top:16px">
+      <input type="email" autocomplete="username" value="${esc(user.email)}" hidden>
+      <label>New password<input name="pw" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label>Type it again<input name="pw2" type="password" autocomplete="new-password" minlength="12" required></label>
+      <label class="check"><input type="checkbox" name="show"> Show password</label>
+      <p id="nerr" role="alert" style="color:var(--bad);min-height:1.2em"></p>
+      <button class="btn g" style="width:100%">Save new password</button>
+      <button class="btn" type="button" id="nout" style="width:100%;margin-top:8px">Cancel</button>
+    </form></div></main>`;
+  const f = document.getElementById("nf"), err = (t) => { document.getElementById("nerr").textContent = t; };
+  f.show.onchange = () => { f.pw.type = f.pw2.type = f.show.checked ? "text" : "password"; };
+  document.getElementById("nout").onclick = async () => { recovering.on = false; await db.auth.signOut({ scope: "local" }); showLogin(); };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); const b = f.querySelector("button"), pw = f.pw.value;
+    if (pw.length < 12 || !/[a-z]/i.test(pw) || !/[0-9]/.test(pw)) return err("Use at least 12 characters, with letters and numbers.");
+    if (pw !== f.pw2.value) return err("The two passwords don't match.");
+    err(""); b.disabled = true;
+    const { error } = await db.auth.updateUser({ password: pw });
+    if (error) {
+      err(error.code === "same_password" ? "That's your current password. Choose a different one, or press Cancel and log in with it."
+        : error.code === "weak_password" ? "That password is too easy to guess. Try a longer one, with letters, numbers and symbols." : error.message);
+      b.disabled = false; return;
+    }
+    recovering.on = false;
+    try { await db.auth.signOut({ scope: "others" }); } catch (x) {} // log out anyone still using the old password
+    toast("New password saved. You're logged in.");
     start();
   };
 }
 async function start() {
   const { data: { session } } = await db.auth.getSession();
-  if (!session) return showLogin();
+  if (badLink) { badLink = false; history.replaceState(null, "", location.pathname); if (!session) return showForgot("", "That link is too old or was already used. Send yourself a new one."); }
+  if (!session) { recovering.on = false; return showLogin(); }
   user = session.user; me = null;
   // Update 12 tells us who this is, and whether two-step login is needed.
   const w = await db.rpc("admin_whoami");
@@ -380,6 +459,7 @@ async function start() {
     const { data: isAdmin, error } = await db.rpc("is_admin");
     if (error || !isAdmin) { await db.auth.signOut({ scope: "local" }); return showLogin(error ? errText(error) : `${user.email} isn't on the admin list. Ask an existing admin to add you in Settings.`); }
   }
+  if (recovering.on) return showNewPassword();
   BBChat.init({ db, team: true, code: () => null, email: () => user && user.email, toast, onUnread: chatBadge });
   try { await refresh(); if (chatReady) BBChat.resume(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
 }
@@ -403,7 +483,7 @@ async function showTwoStep(msg = "") {
       <button class="btn g" style="width:100%">Check code</button>
       <button class="btn" type="button" id="tout" style="width:100%;margin-top:8px">Use a different login</button>
     </form></div></main>`;
-  document.getElementById("tout").onclick = async () => { await db.auth.signOut({ scope: "local" }); showLogin(); };
+  document.getElementById("tout").onclick = async () => { recovering.on = false; await db.auth.signOut({ scope: "local" }); showLogin(); };
   document.getElementById("tf").onsubmit = async (e) => {
     e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true;
     const { error } = await db.auth.mfa.challengeAndVerify({ factorId: f.id, code: e.target.code.value.trim() });
