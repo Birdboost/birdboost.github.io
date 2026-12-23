@@ -333,3 +333,21 @@ If the wrong person is marked owner, run this in a new query, with the right ema
 - **Security log**: every change made in the admin page (who, what and when) and wrong access codes typed in the portal. Nobody can edit or delete it from the website.
 
 **Step 3: the notification sender.** In Supabase open **Edge Functions**, then **notify**, then **Code**. Replace everything with `portal-setup/notify-function.ts` and press **Deploy**. Keep **Verify JWT** off.
+
+---
+
+## Secure chat (update 15)
+
+**Step 1: the database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-15-chat.sql`, and press **Run**. You should see **The secure chat is ready**. It's safe to run again. The notification sender doesn't need changing.
+
+**Step 2: your own chat.** In the admin page open **Chat**, choose a chat password and save the recovery code somewhere private.
+
+**Step 3: groups.** Open **Chat**, then **Groups**, then **+ New group**. Tick **Add all active ambassadors now** to put everyone in.
+
+- Ambassadors open **Chat** in the portal and choose their own chat password. It's separate from the access code, because admins can see access codes.
+- Lost password: the recovery code brings everything back. Lost both: an owner opens **Chat**, **People**, **Reset chat**. The person starts again and can't read old messages. Speak to them first, so nobody can trick you into it.
+- **Roles.** Owners: chat settings, resets and the private chat rule. Admins: create and manage every group. Group admins and moderators: only their own groups.
+- **Private chats** can't be opened by admins. An admin can join a group, everyone in it sees that, and they can't read what was said before.
+- **Security** shows devices, logins, wrong passwords, suspicious tries and group changes, never messages.
+
+**For developers.** Encryption is in `portal/chat.js` with libsodium (`assets/vendor/libsodium-0.9.0/`, unchanged from npm apart from one import path). All permission checks are in the `chat_*` and `admin_chat_*` database functions. The chat tables can't be read directly by anyone.
