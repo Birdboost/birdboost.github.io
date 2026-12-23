@@ -195,6 +195,7 @@ section.view{padding:24px 0 80px}
 </style>
 <link rel="stylesheet" href="../cut.css">
 <link rel="stylesheet" href="../calendar.css">
+<link rel="stylesheet" href="../chat.css">
 </head>
 <body>
 <div id="app"><div class="login"><span class="spin"></span></div></div>
@@ -203,6 +204,8 @@ section.view{padding:24px 0 80px}
 <script src="../config.js"></script>
 <script src="../viewer3d.js"></script>
 <script src="../calendar.js"></script>
+<script src="../chat.js"></script>
+<script src="chat-admin.js"></script>
 <script src="../../assets/catalog.js"></script>
 <script src="../../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
@@ -214,7 +217,7 @@ let db, user, me = null, tab = location.hash.slice(1) || "overview", ebReady = f
 const SITE_URL = new URL("../../", location.href).href; // the public website, e.g. https://birdboostinc.com/
 let D = { ambassadors: [], tasks: [], task_done: [], events: [], event_people: [], products: [], preorders: [], sales: [], settings: {}, admins: [], orders: [] };
 // The Nest (public shop) switches on once portal-setup/update-03-the-nest.sql has been run.
-let shopReady = false, worldReady = false, commReady = false, progReady = false, rolesReady = false, pctReady = false;
+let shopReady = false, worldReady = false, commReady = false, progReady = false, rolesReady = false, pctReady = false, chatReady = false;
 
 // ---------- helpers ----------
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -248,7 +251,7 @@ function labelTables(root) {
     tb.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => { if (heads[i] && !td.classList.contains("lead") && !td.classList.contains("acts")) td.dataset.label = heads[i]; }));
   });
 }
-const ERR = { owner_with_two_step_required: "Only an owner, logged in with two-step login, can do this.", set_up_two_step_first: "Set up two-step login for yourself first.", cannot_change_own_role: "You can't change your own level. Ask another owner.", cannot_remove_self: "You can't remove yourself. Ask another owner.", last_owner: "There must always be at least one owner.", bad_email: "That email doesn't look right.", "row-level security": "You don't have permission to do that. Only an owner (with two-step login) can change admins.", store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
+const ERR = { group_name: "Give the group a name of 2 to 60 letters.", bad_image: "That picture couldn't be used. Try another one.", owner_with_two_step_required: "Only an owner, logged in with two-step login, can do this.", set_up_two_step_first: "Set up two-step login for yourself first.", cannot_change_own_role: "You can't change your own level. Ask another owner.", cannot_remove_self: "You can't remove yourself. Ask another owner.", last_owner: "There must always be at least one owner.", bad_email: "That email doesn't look right.", "row-level security": "You don't have permission to do that. Only an owner (with two-step login) can change admins.", store_code_taken: "That store code is already used by another ambassador.", name_required: "Add the ambassador's name.", not_admin: "This login isn't on the admin list.", "duplicate key": "That already exists.", code_taken: "Another ambassador already has that access code. Pick a different one.", code_length: "Access codes need 8 to 30 letters and numbers.", code_mix: "Access codes need both letters and numbers, like BigBird1234." };
 const errText = (e) => { const m = (e && e.message) || String(e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return m; };
 const ok = ({ data, error }) => { if (error) throw error; return data; };
 let dlgReturn = null;
@@ -326,6 +329,10 @@ async function loadAll() {
   // Commission as a % of each sale (once update-14 has been run).
   const pc = await db.from("ambassadors").select("commission_percent").limit(1);
   pctReady = !pc.error;
+  // The secure chat (once update-15 has been run).
+  const cg = await db.rpc("admin_chat_groups");
+  chatReady = !cg.error && !!cg.data; D.chat = chatReady ? cg.data : null;
+  if (chatReady && !TABS.some(([k]) => k === "chat")) TABS.splice(1, 0, ["chat", "Chat"]);
   // Applications, content and campaigns (once update-05 has been run).
   const [ap, sb, cp, cpp, rc] = await Promise.all([t("applications"), t("submissions"), t("campaigns"), db.from("campaign_people").select("*"), t("received", "received_on")]);
   worldReady = !ap.error && !sb.error && !cp.error;
@@ -373,7 +380,8 @@ async function start() {
     const { data: isAdmin, error } = await db.rpc("is_admin");
     if (error || !isAdmin) { await db.auth.signOut({ scope: "local" }); return showLogin(error ? errText(error) : `${user.email} isn't on the admin list. Ask an existing admin to add you in Settings.`); }
   }
-  try { await refresh(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
+  BBChat.init({ db, team: true, code: () => null, email: () => user && user.email, toast, onUnread: chatBadge });
+  try { await refresh(); if (chatReady) BBChat.resume(); } catch (e) { app.innerHTML = `<main class="login"><div class="box card"><h2>Couldn't load</h2><p>${esc(errText(e))}</p><p class="small mute">If this is a new setup, check that database.sql ran without errors.</p></div></main>`; }
 }
 
 
@@ -453,7 +461,7 @@ function attention() {
 // The menu: grouped, with a count on anything waiting for you.
 const NAV = [
   ["", ["overview"]],
-  ["People", ["ambassadors", "apps", "earlybirds"]],
+  ["People", ["ambassadors", "chat", "apps", "earlybirds"]],
   ["Plan", ["calendar", "tasks", "events", "campaigns"]],
   ["Website and shop", ["merch", "content", "orders", "sales", "commission"]],
   ["", ["settings"]],
@@ -461,6 +469,7 @@ const NAV = [
 const ICON = {
   overview: '<path d="M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z"/>',
   ambassadors: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.6c2.6.2 4.6 2 5.5 5.4"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 01-12.6 7.3L3 21l2.2-5.4A8.5 8.5 0 1121 11.5z"/>',
   apps: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
   earlybirds: '<path d="M4 15c4 0 6-3 8-7 1.5 3 4 4.5 8 4.5-2 4.5-6 7.5-11 7.5-2.5 0-4-1.5-5-5z"/>',
   tasks: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',
@@ -480,7 +489,8 @@ const tabName = (k) => (TABS.find(([x]) => x === k) || [k, k])[1];
 const PHONE_NAV = ["overview", "ambassadors", "apps", "merch"];
 function render() {
   const at = attention();
-  const badge = { earlybirds: at.newEB, apps: at.newApps, content: at.toReview, events: at.applicants, merch: at.preorders, sales: at.unmatched, orders: at.newOrders };
+  const badge = { earlybirds: at.newEB, apps: at.newApps, content: at.toReview, events: at.applicants, merch: at.preorders, sales: at.unmatched, orders: at.newOrders, chat: chatReady ? BBChat.unread() + D.chat.open_reports : 0 };
+  if (tab !== "chat") BBChat.unmount();
   badge.overview = 0;
   if (!TABS.some(([k]) => k === tab)) tab = "overview";
   const scrollY = window.scrollY, same = render.last === tab; render.last = tab;
@@ -510,11 +520,11 @@ function render() {
   menu.onclick = () => openMenu(true); document.getElementById("more").onclick = () => openMenu(true);
   document.getElementById("scrim").onclick = () => openMenu(false);
   side.onkeydown = (e) => { if (e.key === "Escape") { openMenu(false); menu.focus(); } };
-  document.getElementById("out").onclick = async () => { try { if (me) await db.rpc("admin_log_event", { p_action: "logout" }); } catch (e) {} await db.auth.signOut(); showLogin(); };
+  document.getElementById("out").onclick = async () => { try { if (me) await db.rpc("admin_log_event", { p_action: "logout" }); } catch (e) {} BBChat.unmount(); await BBChat.signOut(); await db.auth.signOut(); showLogin(); };
   document.getElementById("rf").onclick = (e) => busy(e.currentTarget, refresh, "Up to date");
   app.querySelectorAll("[data-tab]").forEach((a) => a.onclick = (e) => { e.preventDefault(); document.body.classList.remove("navopen"); go(a.dataset.tab); });
   const v = document.getElementById("view");
-  ({ overview: vOverview, ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, calendar: vCalendar, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, earlybirds: ebReady ? vEarlyBirds : vAmb, sales: vSales, commission: commReady ? vCommission : vSales, settings: vSettings }[tab] || vOverview)(v);
+  ({ overview: vOverview, chat: chatReady ? vChat : vOverview, ambassadors: vAmb, apps: worldReady ? vApps : vAmb, content: worldReady ? vContent : vAmb, campaigns: worldReady ? vCampaigns : vAmb, calendar: vCalendar, tasks: vTasks, events: vEvents, merch: vMerch, orders: shopReady ? vOrders : vAmb, earlybirds: ebReady ? vEarlyBirds : vAmb, sales: vSales, commission: commReady ? vCommission : vSales, settings: vSettings }[tab] || vOverview)(v);
   labelTables(v);
   if (same) window.scrollTo(0, scrollY); // stay in place after saving something
 }

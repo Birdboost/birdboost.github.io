@@ -268,6 +268,7 @@ div.stat{cursor:default}
 </style>
 <link rel="stylesheet" href="cut.css">
 <link rel="stylesheet" href="calendar.css">
+<link rel="stylesheet" href="chat.css">
 </head>
 <body data-bird="off">
 <div id="app"><div class="login"><span class="spin"></span></div></div>
@@ -279,6 +280,7 @@ div.stat{cursor:default}
 <script src="../assets/upload.js"></script>
 <script src="viewer3d.js"></script>
 <script src="calendar.js"></script>
+<script src="chat.js"></script>
 <script src="../assets/bird.js"></script>
 <script src="../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
@@ -370,7 +372,7 @@ function showLogin(msg = "") {
     e.preventDefault();
     const btn = e.target.querySelector("button"); btn.disabled = true; btn.innerHTML = '<span class="spin"></span>';
     code = ci.value.replace(/[^A-Z0-9]/gi, "");
-    try { await load(); localStorage.setItem(KEY, code); render(); syncPush(true); }
+    try { await load(); localStorage.setItem(KEY, code); render(); syncPush(true); BBChat.resume(); }
     catch (err) { if (/account_inactive/.test(err.message || "")) return; code = ""; const le = document.getElementById("lerr"); if (le) le.textContent = errText(err); if (btn.isConnected) { btn.disabled = false; btn.textContent = "Enter"; } }
   };
   ci.focus();
@@ -389,7 +391,7 @@ function showInactive() {
     try { await load(); localStorage.setItem(KEY, code); render(); } catch (err) { if (!isCodeErr(err)) { toast(errText(err), 1); e.target.disabled = false; } else if (/account_inactive/.test(err.message)) toast("Still inactive", 1); } };
   document.getElementById("other").onclick = () => logout();
 }
-function logout(msg) { if (typeof forgetPush === "function") forgetPush(code); localStorage.removeItem(KEY); localStorage.removeItem("bb_flock_me"); code = ""; data = null; showLogin(msg || ""); }
+function logout(msg) { if (typeof forgetPush === "function") forgetPush(code); BBChat.unmount(); BBChat.signOut(); localStorage.removeItem(KEY); localStorage.removeItem("bb_flock_me"); code = ""; data = null; showLogin(msg || ""); }
 
 // ---------- Main ----------
 const ICONS = {
@@ -411,7 +413,8 @@ function render() {
   const me = data.me, first = esc(me.name.split(" ")[0]);
   if (!TABS.some(([k]) => k === tab)) tab = "home";
   // Counts on the menu for things waiting on the ambassador.
-  const dots = { tasks: data.tasks.filter((t) => !t.done && t.is_open).length, events: data.events.filter((e) => e.my_status === "suggested").length };
+  const dots = { tasks: data.tasks.filter((t) => !t.done && t.is_open).length, events: data.events.filter((e) => e.my_status === "suggested").length, chat: BBChat.unread() };
+  if (tab !== "chat") BBChat.unmount();
   const tabName = (TABS.find(([k]) => k === tab) || ["", "Home"])[1];
   const link = (k, n) => `<a href="#${k}" data-tab="${k}"${tab === k ? ' aria-current="page"' : ""}>${ICONS[k]}<span>${n}</span>${dots[k] ? `<b class="dot" aria-label="${dots[k]} new">${dots[k]}</b>` : ""}</a>`;
   const bottomBtn = (k, n) => `<button data-tab="${k}"${k === "post" ? ' class="post"' : ""}${tab === k ? ' aria-current="page"' : ""}>${ICONS[k]}${n}${dots[k] ? `<span class="dot" aria-label="${dots[k]} new">${dots[k]}</span>` : ""}</button>`;
@@ -426,6 +429,7 @@ function render() {
     <div class="main">
       <header class="topbar"><a class="brand mob" href="#home" data-tab="home" aria-label="Home"><span class="logo"></span></a>
         <div class="crumb"><span class="mute">The Flock</span><b>${esc(tabName)}</b></div><span class="sp"></span>
+        <button class="btn sm ibtn chatbtn" data-tab="chat" aria-label="Chat"${tab === "chat" ? ' aria-current="page"' : ""}>${ICONS.chat}<b class="dot" data-chatdot${dots.chat ? "" : " hidden"}>${dots.chat || ""}</b></button>
         <button class="btn sm ibtn" id="refresh" aria-label="Refresh" title="Refresh">↻</button></header>
       <main class="content"><section class="view" id="view" aria-label="${esc(tabName)}"></section></main>
     </div>
@@ -644,7 +648,7 @@ function viewPost(v) {
 function viewMe(v) {
   const w = W(), p = w.profile || {}, me = data.me;
   const pub = new URL("../#people", location.href).href;
-  v.innerHTML = `<div class="melinks"><button data-go="store">${ICONS.store}Preview store</button><button data-go="chat">${ICONS.chat}Chat and WhatsApp</button></div><div class="secth"><h2>Your profile</h2><span class="idx">${p.show_publicly ? "Public" : "Only you can see it"}</span></div>
+  v.innerHTML = `<div class="melinks"><button data-go="store">${ICONS.store}Preview store</button><button data-go="chat">${ICONS.chat}Chat</button></div><div class="secth"><h2>Your profile</h2><span class="idx">${p.show_publicly ? "Public" : "Only you can see it"}</span></div>
     ${data.world ? `<form id="mef">
       <div class="me-head">${avatar(p, true)}<div><h3 style="margin:0">${esc(me.name)}</h3>${me.city || p.city ? `<p class="small mute" style="margin:2px 0 8px">${esc(me.city || p.city)}</p>` : ""}${rolePills("me")}
         <label class="btn sm" style="position:relative;overflow:hidden">${p.photo ? "Change photo" : "Add a photo"}<input type="file" name="photo" accept="image/*" style="position:absolute;inset:0;opacity:0;cursor:pointer" aria-label="Choose a profile photo"></label>
@@ -877,16 +881,18 @@ function openProduct(p) {
 }
 
 // ---------- Chat ----------
-function viewChat(v) {
-  const s = data.settings, wa = safeUrl(s.whatsapp_link);
-  const ig = (s.instagram || "").replace(/^@/, ""), tt = (s.tiktok || "").replace(/^@/, "");
-  v.innerHTML = `<h2>Chat</h2>
-    <div class="card wa" style="margin-bottom:14px"><h3>Flock WhatsApp group</h3>
-      <p>Talk to the other ambassadors, share your posts, and get updates from the Birdboost team.</p>
-      ${wa ? `<a class="btn g" href="${esc(wa)}" target="_blank" rel="noopener">Open the WhatsApp group</a>` : `<p class="mute">The group link isn't up yet. Check back soon.</p>`}</div>
-    <div class="card"><h3>Follow and tag Birdboost</h3><p class="mute">Tag us in your posts so we can share them.</p>
-      <div class="row">${ig ? `<a class="btn" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">Instagram @${esc(ig)}</a>` : ""}
-      ${tt ? `<a class="btn" href="https://www.tiktok.com/@${encodeURIComponent(tt)}" target="_blank" rel="noopener">TikTok @${esc(tt)}</a>` : ""}</div></div>`;
+// Private and group chat lives in chat.js. The WhatsApp group and social links sit underneath.
+function viewChat(v) { v.classList.add("chatview"); BBChat.mount(v); }
+function chatFoot() {
+  if (!data) return "";
+  const s = data.settings, wa = safeUrl(s.whatsapp_link), ig = (s.instagram || "").replace(/^@/, ""), tt = (s.tiktok || "").replace(/^@/, "");
+  return `<div class="row ch-out">${wa ? `<a class="btn sm" href="${esc(wa)}" target="_blank" rel="noopener">WhatsApp group</a>` : ""}${ig ? `<a class="btn sm" href="https://instagram.com/${encodeURIComponent(ig)}" target="_blank" rel="noopener">Instagram</a>` : ""}${tt ? `<a class="btn sm" href="https://www.tiktok.com/@${encodeURIComponent(tt)}" target="_blank" rel="noopener">TikTok</a>` : ""}</div>`;
+}
+// Shows the number of unread messages on the menu without redrawing the page.
+function chatDots(n) {
+  document.querySelectorAll("[data-chatdot]").forEach((d) => { d.hidden = !n; d.textContent = n || ""; });
+  const a = document.querySelector('.snav [data-tab="chat"]'); if (!a) return; let d = a.querySelector(".dot");
+  if (!n) { if (d) d.remove(); return; } if (!d) { d = document.createElement("b"); d.className = "dot"; a.appendChild(d); } d.textContent = n;
 }
 
 let dlgReturn = null;
@@ -957,7 +963,7 @@ async function forgetPush(oldCode) {
     if (sub) { if (oldCode) { try { await db.rpc("amb_push_unsubscribe", { p_code: oldCode, p_endpoint: sub.endpoint }); } catch (e) {} } await sub.unsubscribe(); } } catch (e) {}
   pushSynced = false;
 }
-const PUSH_WHAT = `<ul class="pushlist"><li>A new task, and the day before it's due</li><li>A new event, an invitation, and the day before your event</li><li>New merch in the preview store</li><li>A campaign you're added to</li></ul>`;
+const PUSH_WHAT = `<ul class="pushlist"><li>A new task, and the day before it's due</li><li>A new event, an invitation, and the day before your event</li><li>New merch in the preview store</li><li>A campaign you're added to</li><li>New chat messages (who wrote, never what they said)</li></ul>`;
 async function fillPush() {
   const box = document.getElementById("pushbox"); if (!box) return;
   const st = await pushState(); if (!box.isConnected) return;
@@ -1003,13 +1009,15 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.addEventListener("mess
     return;
   }
   db = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  BBChat.init({ db, team: false, code: () => code, toast, onUnread: chatDots, foot: chatFoot,
+    codeError: (m) => { if (!data || !isCodeErr({ message: m })) return false; blocked({ message: m }); return true; } });
   // Re-check every minute and whenever the page comes back into view, so a
   // switched-off account or a revoked code loses access straight away.
   const recheck = async () => { if (!data || document.hidden || (dlg && dlg.open)) return; try { await load(); } catch (e) {} };
   setInterval(recheck, 60000);
   document.addEventListener("visibilitychange", recheck);
   if (!code) return showLogin();
-  try { await load(); render(); syncPush(); } catch (e) { if (!isCodeErr(e)) showLogin(errText(e)); }
+  try { await load(); render(); syncPush(); BBChat.resume(); } catch (e) { if (!isCodeErr(e)) showLogin(errText(e)); }
 })();
 </script>
 </body>
