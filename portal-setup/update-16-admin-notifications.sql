@@ -105,8 +105,8 @@ returns void language sql security definer set search_path = public as $$
   delete from public.admin_push_subs where endpoint = any(p_endpoints);
 $$;
 
--- Chats with something an admin hasn't read or been told about yet. Skips
--- anyone looking at the admin page right now (seen in the last 45 seconds).
+-- Chats with something an admin hasn't read or been told about yet. Waits
+-- 5 seconds, so a message read straight away in an open chat isn't announced.
 create or replace function public._admin_chat_due()
 returns table (conv_id uuid, user_id uuid, email text, kind text, name text, last_seq bigint, sender text)
 language sql stable security definer set search_path = public as $$
@@ -114,7 +114,7 @@ language sql stable security definer set search_path = public as $$
     select m.conv_id, m.user_id, ad.email, v.kind, v.name, v.last_seq,
            (select s.name from public.chat_messages x join public.chat_users s on s.id = x.sender
              where x.conv_id = m.conv_id and x.kind = 'msg' and x.sender <> m.user_id and x.seq > greatest(m.read_seq, m.notified_seq)
-               and x.deleted_at is null and x.epoch >= m.from_epoch
+               and x.deleted_at is null and x.epoch >= m.from_epoch and x.created_at < now() - interval '5 seconds'
              order by x.seq desc limit 1) sender
       from public.chat_members m
       join public.chat_convs v on v.id = m.conv_id
@@ -122,7 +122,7 @@ language sql stable security definer set search_path = public as $$
       join public.admins ad on lower(ad.email) = lower(u.admin_email)
      where m.left_at is null and v.last_seq > greatest(m.read_seq, m.notified_seq)
        and (m.muted_until is null or m.muted_until < now())
-       and coalesce(u.last_seen, 'epoch') < now() - interval '45 seconds' and public._chat_on('enabled')
+       and public._chat_on('enabled')
        and exists (select 1 from public.admin_push_subs p where p.email = ad.email)) d
   where d.sender is not null
 $$;
@@ -188,8 +188,8 @@ end $$;
 drop trigger if exists push_poke on public.shop_orders;
 create trigger push_poke after insert on public.shop_orders for each statement execute function public._push_poke();
 
--- Every minute: send only if an admin still has something waiting (for example
--- a reply that came just after they closed the chat). Usually does nothing.
+-- Every 10 seconds: send only if an admin has something waiting that they
+-- haven't read. Usually does nothing.
 create or replace function public._admin_push_tick() returns void language plpgsql security definer set search_path = public as $$
 begin
   if exists (select 1 from public._admin_chat_due()) or exists (
@@ -206,7 +206,7 @@ begin
       and jobid in (select jobid from cron.job where jobname = 'birdboost-notify-admins');
   end if;
 end $$;
-select cron.schedule('birdboost-notify-admins', '* * * * *', 'select public._admin_push_tick()');
+select cron.schedule('birdboost-notify-admins', '10 seconds', 'select public._admin_push_tick()');
 
 -- ---------- Who may call what ----------
 revoke all on function public._admin_push(), public._admin_chat_due(), public._admin_push_tick(), public._push_poke() from public, anon, authenticated;

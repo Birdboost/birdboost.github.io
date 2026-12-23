@@ -265,7 +265,7 @@ Admins can get a notification on their own phone for every new shop order, and f
 * **iPhone (iOS 16.4 or newer):** open the admin page in Safari, tap **Share**, **Add to Home Screen**, **Add**. Open **BB Admin** from the home screen, log in, then tap **Turn on** and **Allow**.
 * To test it, open **Settings** and press **Send me a test** under **Notifications for you**.
 
-Orders arrive within seconds. Chat messages wait while you have the admin page open in front of you, and come within about 2 minutes of you leaving it. Logging out turns notifications off on that phone. A login that simply runs out doesn't. Someone removed as an admin stops getting them straight away.
+Orders arrive within seconds. Chat messages arrive within about 20 seconds, unless you've already read them. Logging out turns notifications off on that phone. A login that simply runs out doesn't. Someone removed as an admin stops getting them straight away.
 
 ## Forgotten admin password
 
