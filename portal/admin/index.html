@@ -1435,15 +1435,67 @@ function textToChart(t) {
 
 // ================= SHOP ORDERS (the Nest) =================
 const ORDER_STATUS = [["new", "New"], ["confirmed", "Confirmed"], ["paid", "Paid"], ["sent", "Sent or collected"], ["cancelled", "Cancelled"]];
+// Customers type their number in many ways (077..., 77..., +263 77..., 00263...). WhatsApp needs the country code and digits only.
+function waNumber(phone) {
+  let p = String(phone || "").replace(/\D/g, "").replace(/^00/, "");
+  if (/^0/.test(p)) p = "263" + p.slice(1);
+  else if (/^7\d{8}$/.test(p)) p = "263" + p;
+  return p.replace(/^2630/, "263");
+}
+// The message that is already typed in when WhatsApp opens. What the customer gave us is filled in, the rest are blanks for them
+// to complete. The team can change the wording (saved in settings as order_whatsapp_message).
+const BLANK = "________";
+const ORDER_MSG = `Hi {first name}, this is Birdboost. Thank you for your order {order number}!
+
+{items}
+Total: {total}
+
+Please copy this message, fill in the blanks, correct anything that's wrong and send it back to us:
+
+Full name: {name}
+Delivery or collection: {delivery}
+City or town: {city}
+Area or address (for delivery): {address}
+Best day and time: ${BLANK}
+How you'd like to pay: ${BLANK}
+Anything else we should know: ${BLANK}
+
+Once we have this, we'll confirm everything with you.`;
+const ORDER_MSG_TAGS = ["first name", "name", "order number", "items", "total", "delivery", "city", "address", "phone"];
+function orderMessage(o, template = D.settings.order_whatsapp_message || ORDER_MSG) {
+  const name = String(o.name || "").trim();
+  const vals = {
+    "first name": name.split(/\s+/)[0] || "there", name, "order number": o.ref, phone: o.phone, delivery: o.delivery, city: o.city, address: o.address,
+    items: (o.items || []).map((i) => `• ${i.name}${i.color ? " (" + i.color + ")" : ""}${i.size ? ", size " + i.size : ""} × ${i.qty || 1}`).join("\n"),
+    total: o.total == null ? "to be confirmed" : money(o.total, o.currency) + (Number(o.discount_pct) ? ` (${o.discount_pct}% off included)` : ""),
+  };
+  return template.replace(/\{([a-z ]+)\}/gi, (tag, k) => { k = k.trim().toLowerCase(); return ORDER_MSG_TAGS.includes(k) ? vals[k] || BLANK : tag; });
+}
+function editOrderMessage() {
+  const sample = D.orders[0] || { ref: "BB-F6370", name: "Tariro Moyo", phone: "077 123 4567", city: "Harare", delivery: "Delivery", items: [{ name: "Righteous Tee", color: "Black", size: "M", qty: 1 }], total: 15, currency: "USD" };
+  openDlg("WhatsApp message for orders", `<form id="omf">
+    <label>Message<textarea name="msg" style="min-height:300px" required>${esc(D.settings.order_whatsapp_message || ORDER_MSG)}</textarea>
+      <span class="hint">Words in {curly brackets} are filled in from the order. If the customer didn't give us that detail, they get a blank line to fill in. You can use: ${ORDER_MSG_TAGS.map((k) => `{${k}}`).join(", ")}.</span></label>
+    <h3>What ${esc(sample.name || "the customer")} would get</h3>
+    <div class="card small" id="omp" style="white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0 14px"></div>
+    <div class="row"><button class="btn g">Save message</button><button class="btn" type="button" id="omr">Use the original wording</button></div></form>`);
+  const f = document.getElementById("omf"), show = () => { document.getElementById("omp").textContent = orderMessage(sample, f.msg.value); };
+  f.msg.oninput = show; show();
+  document.getElementById("omr").onclick = () => { f.msg.value = ORDER_MSG; show(); };
+  f.onsubmit = async (e) => { e.preventDefault();
+    const text = f.msg.value.trim();
+    try { await busy(f.querySelector("button.g"), async () => ok(await db.from("settings").upsert([{ key: "order_whatsapp_message", value: !text || text === ORDER_MSG ? null : text }])), "Message saved"); } catch (err) { return; }
+    dlg.close(); refresh(); };
+}
 function vOrders(v) {
   const recorded = (o) => D.sales.some((s) => (s.note || "").includes(o.ref));
-  v.innerHTML = `<div class="bar"><h2>Shop orders</h2></div>
-    <p class="mute">Order requests from the Nest on the website. Nothing has been paid: contact the customer (tap their number) to confirm stock, delivery and payment, then move the order along. When it's paid, press “Add to sales” so the ambassador whose code was used gets the credit.</p>
+  v.innerHTML = `<div class="bar"><h2>Shop orders</h2><button class="btn sm" id="ordmsg">Edit WhatsApp message</button></div>
+    <p class="mute">Order requests from the Nest on the website. Nothing has been paid: press “WhatsApp” to message the customer about stock, delivery and payment, then move the order along. Their order is already typed in, with blanks for them to fill in and send back. When it's paid, press “Add to sales” so the ambassador whose code was used gets the credit.</p>
     ${D.orders.length ? `<div class="tablewrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Pieces</th><th>Total</th><th>Code</th><th>Came from</th><th>Status</th><th></th></tr></thead><tbody>
       ${D.orders.map((o) => {
         const amb = o.ambassador_id ? byId(D.ambassadors, o.ambassador_id) : null;
         const items = (o.items || []).map((i) => `${esc(i.name)}${i.color ? " (" + esc(i.color) + ")" : ""}${i.size ? ", " + esc(i.size) : ""} × ${i.qty}`).join("<br>");
-        const wa = "https://wa.me/" + String(o.phone || "").replace(/[^0-9]/g, "").replace(/^0/, "263");
+        const num = waNumber(o.phone), wa = "https://wa.me/" + num;
         return `<tr><td class="lead"><b>${esc(o.ref)}</b><div class="small mute">${fmt(o.created_at)}</div></td>
         <td><b>${esc(o.name)}</b><div class="small"><a href="${esc(wa)}" target="_blank" rel="noopener">${esc(o.phone)}</a>${o.city ? " · " + esc(o.city) : ""}${o.delivery ? " · " + esc(o.delivery) : ""}</div>${o.address ? `<div class="small">${esc(o.address)}</div>` : ""}${o.email ? `<div class="small mute">${esc(o.email)}</div>` : ""}${o.note ? `<div class="small mute">“${esc(o.note)}”</div>` : ""}</td>
         <td class="small">${items}</td>
@@ -1451,8 +1503,9 @@ function vOrders(v) {
         <td>${o.store_code ? `<code>${esc(o.store_code)}</code><div class="small">${amb ? esc(amb.full_name) : '<span style="color:var(--warn)">No match</span>'}</div>` : '<span class="mute">—</span>'}</td>
         <td class="small">${[o.welcome_code ? `🐣 Early Bird <code>${esc(o.welcome_code)}</code>` : "", o.ad ? `📣 Ad: <b>${esc(o.ad)}</b>` : ""].filter(Boolean).join("<br>") || '<span class="mute">—</span>'}</td>
         <td><select data-os="${o.id}" aria-label="Status of order ${esc(o.ref)}">${ORDER_STATUS.map(([k, l]) => `<option value="${k}"${k === o.status ? " selected" : ""}>${l}</option>`).join("")}</select></td>
-        <td class="acts">${o.store_code && amb ? (recorded(o) ? '<span class="pill g">In sales</span>' : `<button class="btn sm" data-tosale="${o.id}">Add to sales</button>`) : ""}</td></tr>`; }).join("")}</tbody></table></div>`
+        <td class="acts">${num ? `<a class="btn g sm" href="${esc(wa + "?text=" + encodeURIComponent(orderMessage(o)))}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(o.name)} about order ${esc(o.ref)}">WhatsApp</a> ` : ""}${o.store_code && amb ? (recorded(o) ? '<span class="pill g">In sales</span>' : `<button class="btn sm" data-tosale="${o.id}">Add to sales</button>`) : ""}</td></tr>`; }).join("")}</tbody></table></div>`
     : `<div class="empty"><h3>No shop orders yet</h3><p>When a customer sends an order from the Nest, it shows up here. Make sure the pieces you sell are marked “Sell in the Nest” under Preview store.</p></div>`}`;
+  document.getElementById("ordmsg").onclick = editOrderMessage;
   v.querySelectorAll("select[data-os]").forEach((s) => s.onchange = async () => {
     try { ok(await db.from("shop_orders").update({ status: s.value }).eq("id", s.dataset.os)); toast("Order " + s.selectedOptions[0].textContent.toLowerCase()); await refresh(); } catch (e) { toast(errText(e), 1); } });
   v.querySelectorAll("[data-tosale]").forEach((b) => b.onclick = async () => {

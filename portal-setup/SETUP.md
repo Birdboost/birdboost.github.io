@@ -137,7 +137,7 @@ Each piece can show its front, its back, a 360° turntable and a real 3D model t
 
 ### Shop orders
 
-Every order sent from the Nest shows up under **Shop orders**, with a reference like `BB-F6370`, the customer's phone number (tap it to message them on WhatsApp), their area or address, and the ambassador code they used.
+Every order sent from the Nest shows up under **Shop orders**, with a reference like `BB-F6370`, the customer's phone number, a green **WhatsApp** button (it opens a chat with them with their order typed in and blanks for them to fill in; change the wording with **Edit WhatsApp message**), their area or address, and the ambassador code they used.
 
 Move each order along: **New**, **Confirmed**, **Paid**, **Sent or collected**, or **Cancelled**. When an order with an ambassador's code is paid, press **Add to sales**. The ambassador then sees it on their dashboard and on the leaderboard.
 
