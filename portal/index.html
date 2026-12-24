@@ -269,8 +269,10 @@ div.stat{cursor:default}
 <link rel="stylesheet" href="cut.css">
 <link rel="stylesheet" href="calendar.css">
 <link rel="stylesheet" href="chat.css">
+<link rel="stylesheet" href="broadcast.css">
 </head>
 <body data-bird="off">
+<div id="broadcast" role="region" aria-label="Message from Birdboost" hidden></div>
 <div id="app"><div class="login"><span class="spin"></span></div></div>
 
 <dialog id="dlg"><div class="dhead"><h3 id="dlgTitle"></h3><button class="x" aria-label="Close" onclick="dlg.close()">×</button></div><div class="dbody" id="dlgBody"></div></dialog>
@@ -281,6 +283,7 @@ div.stat{cursor:default}
 <script src="viewer3d.js"></script>
 <script src="calendar.js"></script>
 <script src="chat.js"></script>
+<script src="broadcast.js"></script>
 <script src="../assets/bird.js"></script>
 <script src="../assets/vendor/supabase-js-2.120.1.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7"></script>
 <script>
@@ -329,8 +332,25 @@ async function rpc(fn, args = {}) {
   if (d && d.error) { const err = new Error(d.error); if (isCodeErr(err)) blocked(err); throw err; }
   return d;
 }
+// The moving message at the top, posted from the admin page (only once update 17 has been run).
+const bcast = document.getElementById("broadcast");
+let bcastEnd;
+function showBroadcast(b) {
+  clearTimeout(bcastEnd);
+  const left = b ? new Date(b.ends_at).getTime() - Date.now() : 0;
+  if (!data || left <= 0) { bcast.hidden = true; BBTicker.hide(bcast); return; }
+  bcast.hidden = false;
+  const wa = b.whatsapp && safeUrl(data.settings.whatsapp_link);
+  BBTicker.show(bcast, b.message, wa ? { href: wa, label: "Join WhatsApp" } : null);
+  document.documentElement.style.setProperty("--tick-h", bcast.offsetHeight + "px");
+  bcastEnd = setTimeout(() => showBroadcast(null), Math.min(left, 2 ** 31 - 1)); // gone the moment its time is up
+}
+async function loadBroadcast() {
+  try { const r = await db.rpc("amb_broadcast", { p_code: code }); if (!r.error && r.data && !r.data.error) showBroadcast(r.data.broadcast); } catch (e) {}
+}
 async function load() {
   data = await rpc("amb_home");
+  loadBroadcast();
   // Lets the public website recognise you ("Welcome back") and bring your bird back.
   try { localStorage.setItem("bb_flock_me", JSON.stringify({ name: data.me.name.split(" ")[0], code: data.me.store_code })); } catch (e) {}
   // Orders from the Nest with your code (only once the shop update has been run).
@@ -356,6 +376,7 @@ async function load() {
 
 // ---------- Login ----------
 function showLogin(msg = "") {
+  showBroadcast(null);
   app.innerHTML = `<main class="login"><div class="box">
     <a class="brand" href="../"><span class="logo"></span>BIRDBOOST</a>
     <h1 style="margin:22px 0 8px">The <span style="color:var(--g)">Flock</span></h1>
@@ -380,7 +401,7 @@ function showLogin(msg = "") {
 // Shown when an admin has switched the account off. The code is kept, so if the
 // account is switched back on, "Check again" lets them straight back in.
 function showInactive() {
-  data = null; try { localStorage.removeItem("bb_flock_me"); } catch (e) {}
+  data = null; showBroadcast(null); try { localStorage.removeItem("bb_flock_me"); } catch (e) {}
   app.innerHTML = `<main class="login"><div class="box">
     <a class="brand" href="../"><span class="logo"></span>BIRDBOOST</a>
     <div class="card" style="margin-top:22px" role="alert"><h2 style="font-size:30px">Account inactive</h2>

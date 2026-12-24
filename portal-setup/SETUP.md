@@ -253,6 +253,12 @@ You don't need to paste any keys or passwords anywhere.
 * **One ambassador gets nothing:** on iPhone, check they opened the Flock from the home screen icon (not Safari) when they switched it on, and that **Settings, Notifications, The Flock** is allowed. On Android, check Chrome is allowed to show notifications. Then ask them to tap **Turn off** and **Turn on notifications** again, and send a test.
 * **Nobody gets anything any more:** in Settings, open **Problems?** and press **Make new keys**. Every ambassador then needs to tap **Turn on notifications** again.
 
+## Broadcast a message (update 17)
+
+A message that moves across the top of every ambassador's portal for 1 to 7 days. In the admin page: **Broadcast**, type it, choose how long, **Post**. One shows at a time, and **Take it down** ends it early. The optional “Join WhatsApp” button uses the group link in **Settings**.
+
+**The database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-17-broadcast.sql`, and press **Run**. You should see **Broadcast is ready**. It's safe to run again. Until it has run, the Broadcast page stays hidden.
+
 ## Notifications for admins (update 16)
 
 Admins can get a notification on their own phone for every new shop order, and for new messages in chat groups they belong to or sent to them privately. It says who wrote, never what they said, because the chat is encrypted.

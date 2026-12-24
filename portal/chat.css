@@ -1,6 +1,7 @@
 /* Birdboost chat: same dark, cut-corner look as the rest of the Flock. */
 .chatview{padding:14px 0 100px!important}
 .chatbtn{position:relative;overflow:visible!important;clip-path:none!important}.chatbtn svg{width:20px;height:20px}.chatbtn .dot{position:absolute;top:-4px;right:-5px;min-width:18px;height:18px;padding:0 5px;background:var(--warn);color:#1a1405;font:800 11px/18px Archivo,Inter,sans-serif;text-align:center}
+.chatbtn::before{display:none} /* the hover fill would show as a green block beside the button */
 .chatbtn .dot[hidden]{display:none}@media(min-width:981px){.chatbtn{display:none}}
 .ch{display:grid;grid-template-columns:340px minmax(0,1fr);border:1px solid var(--line);height:calc(100vh - 100px);height:calc(100dvh - 100px);min-height:480px;background:#0e0f0e}
 @media(min-width:901px){.chatadmin .ch{height:calc(100vh - 185px);height:calc(100dvh - 185px)}}
