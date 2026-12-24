@@ -255,7 +255,7 @@ You don't need to paste any keys or passwords anywhere.
 
 ## Broadcast a message (update 17)
 
-A message that moves across the top of every ambassador's portal for 1 to 7 days. In the admin page: **Broadcast**, type it, choose how long, **Post**. One shows at a time, and **Take it down** ends it early. The optional “Join WhatsApp” button uses the group link in **Settings**.
+A message that moves across the top of every ambassador's portal for 1 to 7 days. In the admin page: **Broadcast**, type it, choose how long, **Post**. One shows at a time, and **Take it down** ends it early.
 
 **The database.** In Supabase, open **SQL Editor**, press **New query**, paste all of `portal-setup/update-17-broadcast.sql`, and press **Run**. You should see **Broadcast is ready**. It's safe to run again. Until it has run, the Broadcast page stays hidden.
 

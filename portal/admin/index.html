@@ -354,7 +354,7 @@ async function loadAll() {
   chatReady = !cg.error && !!cg.data; D.chat = chatReady ? cg.data : null;
   if (chatReady && !TABS.some(([k]) => k === "chat")) TABS.splice(1, 0, ["chat", "Chat"]);
   // The moving message on the ambassadors' portal (once update-17 has been run).
-  const bc = await db.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(20);
+  const bc = await db.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(1);
   bcReady = !bc.error; D.broadcasts = bcReady ? bc.data || [] : [];
   if (bcReady && !TABS.some(([k]) => k === "broadcast")) TABS.splice(1, 0, ["broadcast", "Broadcast"]);
   // Applications, content and campaigns (once update-05 has been run).
@@ -683,43 +683,29 @@ function go(t) { tab = t; history.replaceState(null, "", "#" + t); render(); win
 
 // ================= BROADCAST: the moving message on the ambassadors' portal =================
 const liveBroadcast = () => D.broadcasts.find((b) => !b.stopped_at && new Date(b.ends_at) > new Date());
-const dayWord = (n) => n === 1 ? "1 day" : n + " days";
-let bcDraft = { message: "", days: 1, whatsapp: false }; // kept while you look at other tabs
+let bcDraft = { message: "", days: 1 }; // kept while you look at other tabs
 function vBroadcast(v) {
-  const live = liveBroadcast(), wa = safeUrl(D.settings.whatsapp_link), past = D.broadcasts.filter((b) => b !== live), d = bcDraft;
-  const link = (on) => on && wa ? { href: wa, label: "Join WhatsApp" } : null;
+  const live = liveBroadcast(), d = bcDraft;
   v.innerHTML = `<h2>Broadcast a message</h2>
     <p class="mute">Your message moves across the top of every ambassador's portal until its time is up.</p>
     ${live ? `<div class="panel"><div class="ph"><h3>Showing now</h3><span class="pill g">Live</span></div>
       <div id="bcLive"></div>
       <div class="row" style="margin-top:12px;justify-content:space-between"><span class="small">Until ${esc(fmt(live.ends_at))}</span><button class="btn sm bad" id="bcStop">Take it down</button></div></div>` : ""}
-    <form class="panel" id="bcForm"><div class="ph"><h3>${live ? "Post a new one" : "New message"}</h3></div>
-      <label>Message<textarea name="message" maxlength="200" required placeholder="Hey ambassadors! Please join the WhatsApp group chat.">${esc(d.message)}</textarea><span class="hint" id="bcCount"></span></label>
-      <div style="margin:0 0 14px"><div class="small" id="bcDaysL" style="font-weight:600;margin-bottom:6px">Show it for</div>
-        <div class="row" role="group" aria-labelledby="bcDaysL" style="flex-wrap:wrap;overflow:visible">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" class="chip" data-days="${n}" aria-pressed="${d.days === n}">${n === 7 ? "1 week" : dayWord(n)}</button>`).join("")}</div></div>
-      ${wa ? `<label class="check"><input type="checkbox" name="whatsapp"${d.whatsapp ? " checked" : ""}> Add a “Join WhatsApp” button that opens the group</label>`
-        : `<p class="small mute">To add a “Join WhatsApp” button, first save the group link in <button type="button" class="linkish" id="bcSet">Settings</button>.</p>`}
-      <div class="small" style="font-weight:600;margin:14px 0 6px">What ambassadors will see</div>
-      <div id="bcPrev"></div>
-      <button class="btn g" style="margin-top:16px">Post</button>
-      ${live ? `<p class="small mute" style="margin:10px 0 0">This replaces the message showing now.</p>` : ""}</form>
-    ${past.length ? `<div class="panel"><div class="ph"><h3>Earlier messages</h3></div><ul class="list">${past.map((b) => `<li><div><b style="overflow-wrap:anywhere">${esc(b.message)}</b><span class="small mute">Posted ${esc(fmt(b.created_at))} for ${dayWord(b.days)}${b.stopped_at ? ", ended early" : ""}</span></div><button class="btn sm" data-again="${esc(b.id)}">Use again</button></li>`).join("")}</ul></div>` : ""}`;
+    <form class="panel" id="bcForm">
+      <label>Message<textarea name="message" maxlength="200" required placeholder="Hey ambassadors!">${esc(d.message)}</textarea></label>
+      <div class="small" id="bcDaysL" style="font-weight:600;margin-bottom:6px">Show it for</div>
+      <div class="row" role="group" aria-labelledby="bcDaysL" style="flex-wrap:wrap;overflow:visible">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button type="button" class="chip" data-days="${n}" aria-pressed="${d.days === n}">${n === 7 ? "1 week" : n === 1 ? "1 day" : n + " days"}</button>`).join("")}</div>
+      <button class="btn g" style="margin-top:18px">Post</button>
+      ${live ? `<p class="small mute" style="margin:10px 0 0">This replaces the message showing now.</p>` : ""}</form>`;
   if (live) {
-    BBTicker.show(document.getElementById("bcLive"), live.message, link(live.whatsapp));
+    BBTicker.show(document.getElementById("bcLive"), live.message);
     document.getElementById("bcStop").onclick = (e) => { if (confirm("Take this message down for everyone?")) busy(e.currentTarget, async () => { ok(await db.rpc("admin_broadcast_stop")); await refresh(); }, "Taken down"); };
   }
-  const f = document.getElementById("bcForm"), box = f.elements.message, wab = f.elements.whatsapp;
-  const draw = () => {
-    d.message = box.value; d.whatsapp = !!(wab && wab.checked);
-    document.getElementById("bcCount").textContent = `${box.value.length} of 200 letters. Short messages are easier to read.`;
-    BBTicker.show(document.getElementById("bcPrev"), box.value.trim().replace(/\s+/g, " ") || "Your message will move across here", link(d.whatsapp));
-  };
-  box.oninput = draw; if (wab) wab.onchange = draw; draw();
+  const f = document.getElementById("bcForm"), box = f.elements.message;
+  box.oninput = () => { d.message = box.value; };
   f.querySelectorAll("[data-days]").forEach((b) => b.onclick = () => { d.days = Number(b.dataset.days); f.querySelectorAll("[data-days]").forEach((x) => x.setAttribute("aria-pressed", x === b)); });
-  const set = document.getElementById("bcSet"); if (set) set.onclick = () => go("settings");
   f.onsubmit = (e) => { e.preventDefault(); if (!box.value.trim()) { box.focus(); return toast("Type a message first", 1); }
-    busy(f.querySelector("button.g"), async () => { ok(await db.rpc("admin_broadcast_post", { p_message: d.message, p_days: d.days, p_whatsapp: d.whatsapp })); bcDraft = { message: "", days: 1, whatsapp: false }; await refresh(); window.scrollTo(0, 0); }, "Posted. Ambassadors will see it within a minute."); };
-  v.querySelectorAll("[data-again]").forEach((b) => b.onclick = () => { const o = byId(D.broadcasts, b.dataset.again); bcDraft = { message: o.message, days: o.days, whatsapp: o.whatsapp }; render(); const m = document.querySelector("#bcForm textarea"); m.focus(); m.scrollIntoView({ block: "center" }); });
+    busy(f.querySelector("button.g"), async () => { ok(await db.rpc("admin_broadcast_post", { p_message: box.value, p_days: d.days })); bcDraft = { message: "", days: 1 }; await refresh(); window.scrollTo(0, 0); }, "Posted. Ambassadors will see it within a minute."); };
 }
 
 // ================= AMBASSADORS =================

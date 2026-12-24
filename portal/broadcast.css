@@ -8,9 +8,6 @@
 .tick.paused .tick-move{animation-play-state:paused}
 @media (hover:hover){.tick-run:hover .tick-move{animation-play-state:paused}}
 @keyframes tick{to{transform:translateX(-50%)}}
-.tick-go{flex:none;display:flex;align-items:center;padding:0 16px 0 24px;background:#06140a;color:#f5f5f2;font:800 13px/1 Archivo,Inter,sans-serif;text-decoration:none;white-space:nowrap;clip-path:polygon(12px 0,100% 0,100% 100%,0 100%)}
-.tick-go:hover{color:var(--g2)}
-.tick-go:focus-visible{outline:3px solid var(--g2);outline-offset:-5px}
 /* Phones set to "reduce motion" get the whole message standing still. */
 @media (prefers-reduced-motion:reduce){
   .tick{height:auto;min-height:44px}

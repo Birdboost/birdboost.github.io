@@ -340,8 +340,7 @@ function showBroadcast(b) {
   const left = b ? new Date(b.ends_at).getTime() - Date.now() : 0;
   if (!data || left <= 0) { bcast.hidden = true; BBTicker.hide(bcast); return; }
   bcast.hidden = false;
-  const wa = b.whatsapp && safeUrl(data.settings.whatsapp_link);
-  BBTicker.show(bcast, b.message, wa ? { href: wa, label: "Join WhatsApp" } : null);
+  BBTicker.show(bcast, b.message);
   document.documentElement.style.setProperty("--tick-h", bcast.offsetHeight + "px");
   bcastEnd = setTimeout(() => showBroadcast(null), Math.min(left, 2 ** 31 - 1)); // gone the moment its time is up
 }

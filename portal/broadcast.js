@@ -1,8 +1,8 @@
 // The moving message (ticker). Used by the ambassador portal and by the preview in admin.
 const BBTicker = (() => {
-  // Shows `message` moving across `el`. `link` is optional: { href, label }.
-  function show(el, message, link) {
-    const key = JSON.stringify([message, link || null]);
+  // Shows `message` moving across `el`.
+  function show(el, message) {
+    const key = message;
     if (el.dataset.key === key) return; // already showing: don't jump back to the start
     el.dataset.key = key;
     el.innerHTML = '<button type="button" class="tick-run" aria-pressed="false"><span class="sr-only"></span><span class="tick-move" aria-hidden="true"></span></button>';
@@ -10,11 +10,6 @@ const BBTicker = (() => {
     const run = el.firstChild, move = run.lastChild;
     run.firstChild.textContent = message; run.title = "Tap to pause or play";
     run.onclick = () => run.setAttribute("aria-pressed", el.classList.toggle("paused"));
-    if (link) {
-      const a = document.createElement("a");
-      a.className = "tick-go"; a.href = link.href; a.target = "_blank"; a.rel = "noopener"; a.textContent = link.label;
-      el.appendChild(a);
-    }
     const piece = () => { const s = document.createElement("span"); s.textContent = message; return s; };
     // Two equal halves, each at least as wide as the screen, so the loop never shows a gap.
     const fill = () => {
